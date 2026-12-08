@@ -639,8 +639,12 @@ ensureBuiltins();
 if(!DB.seeded&&!DB.kid&&!/(dziecko|uczen)=/.test(location.hash)){DB.profiles.push({id:'p-uczennica',name:'Uczennica',age:11,avatar:'🦊',owner:'teacher',only:[],theme:'kolorowy'});DB.seeded=true}
 let saveWarned=false;
 function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){if(!saveWarned){saveWarned=true;toast('⚠️ Przeglądarka nie pozwala zapisać postępów')}}}
-/* urządzenie dorosłego: tu ktoś logował się jako nauczycielka/rodzic — tylko wtedy dziecko widzi strzałkę powrotu */
-if(DB.adultDevice==null)DB.adultDevice=!!(sessionStorage.getItem('gry_adult')||DB.accounts.some(a=>a.role==='parent')||DB.profiles.some(p=>p.owner&&p.owner!=='link'&&Array.isArray(p.only)&&p.only.length));
+/* rola urządzenia: 'teacher' (domyślnie), 'parent' (otwarto link rodzica), 'kid' (otwarto link dziecka).
+   Tylko na urządzeniu nauczycielki/rodzica dziecko widzi strzałkę powrotu do panelu. */
+if(!DB.role){if(DB.adultDevice||sessionStorage.getItem('gry_adult'))DB.role='teacher';else if(DB.kid)DB.role='kid'}
+delete DB.adultDevice;
+function hashPass(s){let h=2166136261;for(const c of 'gryzek:'+s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return 'h'+(h>>>0).toString(36)}
+DB.accounts.forEach(a=>{if(a.pass){a.ph=hashPass(a.pass)}delete a.pass;if(a.role==='parent'&&!Array.isArray(a.kids))a.kids=DB.profiles.filter(p=>p.owner===a.id).map(p=>p.id)});
 save();
 
 const P=()=>DB.profiles.find(p=>p.id===DB.cur);
@@ -704,9 +708,10 @@ function picHTML(pic,cls='pic'){if(!pic)return '';if(pic.startsWith('prep:'))ret
 let VOICE=null;
 function pickVoice(){const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(text){if(!('speechSynthesis' in window)||!text)return;speechSynthesis.cancel();const t=String(text).replace(/\.\.\.|…|_{2,}/g,' ').replace(/\s+/g,' ');const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.lang:'en-GB';if(VOICE)u.voice=VOICE;u.rate=.85;speechSynthesis.speak(u)}
+/* dźwięk wyłączony na życzenie: syntezator wymowy i sygnały były niskiej jakości i rozpraszały dzieci */
+function say(){}
 let AC=null;
-function tone(fs,d=.12){if(!DB.settings.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;fs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*d);g.gain.exponentialRampToValueAtTime(.22,t+i*d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*d+d);o.connect(g).connect(AC.destination);o.start(t+i*d);o.stop(t+i*d+d+.03)})}catch(e){}}
+function tone(){}
 const sfx={ok:()=>tone([660,880]),bad:()=>tone([280,200],.16),win:()=>tone([523,659,784,1046],.13),tap:()=>tone([520],.05),coin:()=>tone([988,1319],.09)};
 
 /* ================= ui ================= */
@@ -734,7 +739,8 @@ const THEMES=[
 ];
 let ADULT=sessionStorage.getItem('gry_adult')||null;
 const A_=()=>DB.accounts.find(a=>a.id===ADULT);
-const ADULT_VIEWS=['landing','adult','edit','assign'];
+const ADULT_VIEWS=['login','broken','adult','edit','assign'];
+const adultDevice=()=>!!DB.role&&DB.role!=='kid';
 function applyTheme(){let t;if(ADULT_VIEWS.includes(VIEW.name)||!P())t=A_()?.theme||'neutralny';else t=P().theme||'kolorowy';document.documentElement.dataset.theme=t}
 function themePicker(forAdult){
   const cur=forAdult?(A_()?.theme||'neutralny'):(P()?.theme||'kolorowy');
@@ -742,51 +748,54 @@ function themePicker(forAdult){
 }
 
 /* ================= router ================= */
-let VIEW={name:'landing',arg:null};
+let VIEW={name:'login',arg:null};
 let PREVIEW=false;
 function go(name,arg){VIEW={name,arg};render();window.scrollTo(0,0)}
 function render(){
   const kidViews=['home','set','cards','quiz','pairs','result','rule','shop','awards'];
-  if(kidViews.includes(VIEW.name)&&!P())VIEW={name:DB.kid?'kids':'landing'};
-  if(['adult','edit','assign'].includes(VIEW.name)&&!A_())VIEW={name:'landing'};
+  if(kidViews.includes(VIEW.name)&&!P())VIEW={name:DB.kid?'kids':'login'};
+  if(['adult','edit','assign'].includes(VIEW.name)&&!A_())VIEW={name:'login'};
   applyTheme();
-  const V={landing:vLanding,kids:vKids,home:vHome,set:vSet,cards:vCards,quiz:vQuiz,pairs:vPairs,result:vResult,rule:vRule,shop:vShop,awards:vAwards,adult:vAdult,edit:vEdit,assign:vAssign}[VIEW.name]||vLanding;
+  const V={login:vLogin,broken:vBroken,kids:vKids,home:vHome,set:vSet,cards:vCards,quiz:vQuiz,pairs:vPairs,result:vResult,rule:vRule,shop:vShop,awards:vAwards,adult:vAdult,edit:vEdit,assign:vAssign}[VIEW.name]||vLogin;
   $('#app').innerHTML=V(VIEW.arg);
   afterRender();
 }
 let afterHooks=[];
 function afterRender(){const h=afterHooks;afterHooks=[];h.forEach(f=>f())}
 
-/* ================= strona startowa ================= */
-function vLanding(){
-  const parents=DB.accounts.filter(a=>a.role==='parent');
+/* ================= wejście do panelu ================= */
+/* konto „tego urządzenia”: nauczycielka, a na telefonie rodzica — rodzic */
+function ownAccount(){if(DB.role==='parent'){const ps=DB.accounts.filter(a=>a.role==='parent');if(ps.length)return ps[ps.length-1]}return DB.accounts.find(a=>a.role==='teacher')}
+function openPanel(acc){acc=acc||ownAccount();PREVIEW=false;if(acc.ph){go('login',acc.id);return}signIn(acc)}
+function signIn(acc){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);if(!DB.role)DB.role=acc.role;save();closeModal();PREVIEW=false;TTAB='kids';go('adult')}
+function vLogin(id){
+  const acc=DB.accounts.find(a=>a.id===id)||ownAccount();
+  afterHooks.push(()=>$('#lp')?.focus());
   return `<header class="hero">${gryzek('happy')}<h1 class="logo-text onbg-h">Gry<span>zek</span></h1><p class="tag">Zjadamy angielskie słówka na śniadanie! 😋</p></header>
-  <div class="roles">
-    <button class="card role" data-act="enterTeacher"><span class="ri">👩‍🏫</span><b>Nauczycielka</b><span class="muted">Tematy, słówka, linki dla uczniów, nagrody</span></button>
-    <button class="card role" data-act="parentDlg"><span class="ri">👨‍👩‍👧</span><b>Rodzic</b><span class="muted">${parents.length?plural(parents.length,['konto','konta','kont'])+' rodzica':'Utwórz konto i wybierz tematy dla dziecka'}</span></button>
-  </div>
-  <div class="card kidnote"><p>🧒 <b>Jesteś uczniem?</b> Otwórz swój link od nauczycielki albo rodzica — od razu trafisz na swoje konto.</p></div>
-  ${DB.kid&&DB.profiles.some(p=>p.linked)?`<div class="row center"><button class="btn c2" data-act="backToKid">← Wróć do konta ucznia</button></div>`:''}`;
+  <div class="card" style="max-width:440px;margin:0 auto"><h2>${acc.role==='teacher'?'👩‍🏫':'👨‍👩‍👧'} ${esc(acc.name)}</h2>
+  <label class="lbl" for="lp">Hasło</label><input id="lp" class="inp" type="password" autocomplete="current-password">
+  <div class="row end"><button class="btn c5" data-act="checkPass" data-arg="${acc.id}">Wejdź ➜</button></div></div>
+  ${DB.kid&&adultDevice()&&DB.profiles.some(p=>p.id===DB.kid)?`<div class="row center"><button class="btn ghost" data-act="backToKid">← Konto ucznia</button></div>`:''}`;
 }
+function vBroken(){return `<div style="margin-top:40px">${mascot('Ojej! Ten link jest uszkodzony 😕 Poproś nauczycielkę albo rodzica o nowy.','sad')}</div>`}
 function vKids(){
   const kids=DB.profiles.filter(p=>p.linked);
   return `<header class="hero">${gryzek('happy')}<h1 class="logo-text onbg-h">Gry<span>zek</span></h1></header>
-  ${DB.adultDevice?`<div class="row" style="margin:0 0 8px"><button class="btn ghost small" data-act="toLanding">← Nauczycielka / rodzic</button></div>`:''}
+  ${adultDevice()?`<div class="row" style="margin:0 0 8px"><button class="btn ghost small" data-act="toLanding">← Panel</button></div>`:''}
   <h2 class="center onbg-h">Kto się dziś uczy?</h2>
   <div class="profiles">${kids.map(p=>`<button class="profile card" data-act="pickKid" data-arg="${p.id}"><span class="av">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span class="pill gold">⭐ ${balance(p.id)}</span></button>`).join('')}</div>`;
 }
-function parentDlg(){
-  const ps=DB.accounts.filter(a=>a.role==='parent');
-  modal(`<h2>👨‍👩‍👧 Konto rodzica</h2>
-  ${ps.length?`<div class="tlist" style="margin-top:12px">${ps.map(a=>`<button class="btn ghost" data-act="enterParent" data-arg="${a.id}" style="justify-content:flex-start">${a.pass?'🔒':'👤'} ${esc(a.name)}</button>`).join('')}</div><h3 style="margin-top:20px">Nowe konto</h3>`:''}
+/* rodzic: konto tworzy nauczycielka i przypina je do dziecka */
+const parentsOf=pid=>DB.accounts.filter(a=>a.role==='parent'&&a.kids.includes(pid));
+function parentDlg(pid){
+  const p=DB.profiles.find(x=>x.id===pid);
+  const others=DB.accounts.filter(a=>a.role==='parent'&&!a.kids.includes(pid));
+  modal(`<h2>👨‍👩‍👧 Rodzic dla: ${esc(p.avatar)} ${esc(p.name)}</h2>
+  ${others.length?`<p class="help">Rodzeństwo? Dołącz dziecko do istniejącego konta rodzica:</p><div class="chips" style="margin-top:8px">${others.map(a=>`<button class="chip" data-act="attachParent" data-arg="${a.id}|${pid}">➕ ${esc(a.name)}</button>`).join('')}</div><h3 style="margin-top:18px">albo nowe konto</h3>`:''}
   <label class="lbl" for="np-name">Imię lub nazwa (np. „Mama Zosi”)</label><input id="np-name" class="inp" maxlength="30">
   <label class="lbl" for="np-pass">Hasło (nieobowiązkowe)</label><input id="np-pass" class="inp" type="password" maxlength="30" placeholder="zostaw puste, jeśli nie trzeba">
-  <p class="help">Hasło chroni konto rodzica, gdy dziecko korzysta z tego samego telefonu.</p>
-  <div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn c2" data-act="createParent">Utwórz konto</button></div>`);
-}
-function loginAs(acc){
-  if(!acc.pass){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);DB.adultDevice=true;save();closeModal();TTAB='kids';go('adult');return}
-  modal(`<h2>🔒 ${esc(acc.name)}</h2><label class="lbl" for="lp">Hasło</label><input id="lp" class="inp" type="password"><div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn c5" data-act="checkPass" data-arg="${acc.id}">Wejdź</button></div>`);
+  <p class="help">Rodzic dostanie swój link. Zobaczy tylko swoje dziecko: wybierze mu tematy z Twojej bazy, zrobi link dla dziecka i zobaczy wyniki. Hasło rodzic może też ustawić sam.</p>
+  <div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn c2" data-act="createParent" data-arg="${pid}">Utwórz i pokaż link</button></div>`);
 }
 
 /* ================= ekran ucznia ================= */
@@ -814,7 +823,7 @@ function vHome(){
   const greet=groups.length?(isEasy()?`Cześć, ${esc(p.name)}! Mniam, jestem głodny słówek! Co dziś zjadamy? 😋`:`Cześć, ${esc(p.name)}! Najpierw karty, potem gry i test. Za każdą dobrą odpowiedź dostajesz ⭐!`):`Cześć, ${esc(p.name)}! Twoja nauczycielka jeszcze nie wybrała tematów. Zajrzyj później 🙂`;
   const canSwitch=DB.kid&&DB.profiles.filter(x=>x.linked).length>1;
   return `${PREVIEW?`<div class="banner">👀 Podgląd konta ucznia<span class="grow"></span><button class="btn ghost small" data-act="endPreview">← Panel</button></div>`:''}
-  <div class="topbar">${PREVIEW||!DB.adultDevice?'':`<button class="btn ghost back" data-act="toLanding" aria-label="Wstecz do wyboru konta" title="Konto nauczycielki / rodzica">←</button>`}<button class="me" data-act="noop"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill gold">⭐ ${balance()}</span>${pp.streak?`<span class="pill">🔥 ${pp.streak}</span>`:''}${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="kids" aria-label="Zmień ucznia">👥</button>`:''}</div>
+  <div class="topbar">${PREVIEW||!adultDevice()?'':`<button class="btn ghost back" data-act="toLanding" aria-label="Wróć do panelu" title="Panel nauczycielki / rodzica">←</button>`}<button class="me" data-act="noop"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill gold">⭐ ${balance()}</span>${pp.streak?`<span class="pill">🔥 ${pp.streak}</span>`:''}${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="kids" aria-label="Zmień ucznia">👥</button>`:''}</div>
   ${mascot(greet,groups.length?'happy':'wow')}
   <div class="quick"><button class="btn c7" data-act="go" data-arg="shop"><span>🎁</span>Nagrody</button><button class="btn c5" data-act="go" data-arg="awards"><span>🏅</span>Odznaki</button><button class="btn c3" data-act="go" data-arg="awards"><span>📒</span>Oceny</button><button class="btn c2" data-act="kidTheme"><span>🎨</span>Wygląd</button></div>
   ${groups.map(([u,sets])=>{const ut=pp.units[u];return `<section class="unit"><div class="unit-head"><h2 class="onbg-h">${esc(u)}</h2>${sets.length>1?`<button class="btn c5 small" data-act="unitTest" data-arg="${esc(u)}">🏆 Wielki test${ut&&ut.best!=null?' · '+ut.best+'%':''}</button>`:''}</div>
@@ -861,7 +870,6 @@ function vAwards(){
 const GAMES=[
   {id:'choiceTr',icon:'🔤',name:'Co to znaczy?',need:'w'},
   {id:'choiceEn',icon:'💬',name:'Jak to po angielsku?',need:'w'},
-  {id:'listen',icon:'👂',name:'Posłuchaj i wybierz',need:'w'},
   {id:'pairs',icon:'🧩',name:'Znajdź pary',need:'w'},
   {id:'tiles',icon:'🔠',name:'Ułóż słowo',need:'tiles'},
   {id:'type',icon:'✏️',name:'Napisz słowo',need:'type',hard:true},
@@ -872,7 +880,7 @@ function vSet(id){
   const s=getSet(id);if(!s)return vHome();
   const st=sp(s.id),hasW=s.words.length>0,hasRule=!!(s.rule||s.ruleHTML);
   const learned=setLearned(s);const locked=DB.settings.testLock&&!learned;
-  const step1=hasW?`<h3>📖 1. Uczymy się słówek</h3><p class="muted">Przeglądaj karty, słuchaj wymowy i zaznaczaj, co już umiesz.</p>
+  const step1=hasW?`<h3>📖 1. Uczymy się słówek</h3><p class="muted">Przeglądaj karty i zaznaczaj, co już umiesz.</p>
       <div class="row"><button class="btn c2" data-act="startCards" data-arg="${s.id}">${st.cards?'Powtórz karty':'Zaczynamy'} ▶</button><button class="btn ghost small" data-act="startCardsRev" data-arg="${s.id}">🔄 Odwrotnie</button>${hasRule?`<button class="btn ghost small" data-act="openRule" data-arg="${s.id}">📘 Zasada</button>`:''}</div>`
     :`<h3>📘 1. Czytamy zasadę</h3><p class="muted">Obejrzyj przykłady — i do treningu!</p><div class="row"><button class="btn c2" data-act="openRule" data-arg="${s.id}">Otwórz zasadę ▶</button></div>`;
   const hist=st.history.slice(-3).reverse();
@@ -886,7 +894,7 @@ function vSet(id){
       ${hist.length?`<div class="row" style="gap:8px">${hist.map(h=>`${gradeHTML(h.grade||gradeOf(h.pct),1)}<span class="muted" style="font-size:14px">${h.pct}% · ${fmtDate(h.d)}</span>`).join('')}</div>`:''}
       <div class="row"><button class="btn c4" data-act="startTest" data-arg="${s.id}" ${locked?'disabled':''}>Rozpocznij test 📝</button></div></div>
   </div>
-  ${hasW?`<div class="card" style="margin-top:18px"><h3>📋 Wszystkie słówka</h3><table class="wordlist">${s.words.map(w=>`<tr><td class="wp">${picHTML(w.pic,'pic')}</td><td class="we">${esc(w.en)}</td><td><button class="spk" data-act="sayWord" data-arg="${esc(w.en)}" aria-label="Posłuchaj">🔊</button></td><td>${trHTML(w)}</td></tr>`).join('')}</table></div>`:''}`;
+  ${hasW?`<div class="card" style="margin-top:18px"><h3>📋 Wszystkie słówka</h3><table class="wordlist">${s.words.map(w=>`<tr><td class="wp">${picHTML(w.pic,'pic')}</td><td class="we">${esc(w.en)}</td><td>${trHTML(w)}</td></tr>`).join('')}</table></div>`:''}`;
 }
 function vRule(id){
   const s=getSet(id);
@@ -909,8 +917,7 @@ function vCards(){
   return `${topbar('📖 '+esc(s.name),'openSet',s.id)}
   <div class="progress"><div class="bar big"><i style="width:${Math.round(L.known/L.total*100)}%"></i></div><span class="pill">${L.known} / ${L.total}</span></div>
   <div class="flip ${L.flipped?'on':''}" data-act="flip" role="button" aria-label="Odwróć kartę"><div class="flip-in"><div class="face card">${front}</div><div class="face back card">${back}</div></div></div>
-  <div class="row center"><button class="btn c3 round" data-act="sayWord" data-arg="${esc(w.en)}" aria-label="Posłuchaj">🔊</button></div>
-  <div class="row center"><button class="btn c4" data-act="cardAgain">😕 Jeszcze się uczę</button><button class="btn c2" data-act="cardKnow">😎 Umiem!</button></div>`;
+    <div class="row center"><button class="btn c4" data-act="cardAgain">😕 Jeszcze się uczę</button><button class="btn c2" data-act="cardKnow">😎 Umiem!</button></div>`;
 }
 
 /* ================= quiz ================= */
@@ -942,7 +949,7 @@ function startGame(type){
 }
 function buildTest(sets,n){
   const words=sets.flatMap(s=>s.words.map(w=>({...w,_set:s.id}))),gaps=sets.flatMap(s=>s.gaps.map(g=>({...g,_set:s.id})));
-  const easy=isEasy();const types=easy?['choiceTr','choiceEn','listen','tiles']:['choiceTr','type','choiceEn','listen','type'];
+  const easy=isEasy();const types=easy?['choiceTr','choiceEn','tiles','choiceTr']:['choiceTr','type','choiceEn','type','choiceEn'];
   let nG=words.length?Math.min(gaps.length,Math.round(n*.3)):Math.min(gaps.length,n);
   let nW=Math.min(words.length,n-nG);if(nW<n-nG)nG=Math.min(gaps.length,n-nW);
   const items=shuffle(words).slice(0,nW).map((w,i)=>{let t=types[i%types.length];if(t==='type'&&!canType(w))t=easy?'choiceTr':'choiceEn';if(t==='tiles'&&!canTiles(w))t='choiceEn';return makeQ(t,w,words)});
@@ -968,7 +975,7 @@ function vQuiz(){
   if(!Q||!Q.items.length)return `${topbar('Gra','go','home')}<div class="card">Na razie nie ma tu zadań.</div>`;
   const q=Q.items[Q.i],st=Q.state,practice=Q.mode==='practice';
   let body='';
-  if(q.type==='choiceTr'){body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${picHTML(q.w.pic,'pic')}<div class="en-big">${esc(q.w.en)}</div><button class="spk" data-act="sayWord" data-arg="${esc(q.w.en)}" aria-label="Posłuchaj">🔊</button></div>`;if(!st)afterHooks.push(()=>say(q.w.en))}
+  if(q.type==='choiceTr'){body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${picHTML(q.w.pic,'pic')}<div class="en-big">${esc(q.w.en)}</div></div>`;if(!st)afterHooks.push(()=>say(q.w.en))}
   else if(q.type==='choiceEn'){body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${practice?picHTML(q.w.pic,'pic'):''}<div class="tr-big">${trHTML(q.w)}</div></div>`}
   else if(q.type==='listen'){body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div><button class="btn c3 speaker-big" data-act="sayWord" data-arg="${esc(q.w.en)}" aria-label="Posłuchaj jeszcze raz">🔊</button><p class="hint" style="margin-top:10px">Dotknij, żeby posłuchać jeszcze raz</p></div>`;if(!st)afterHooks.push(()=>say(q.w.en))}
   else if(q.type==='gap'){const shown=st?`<span class="blank">${esc(q.a)}</span>`:`<span class="blank">&nbsp;</span>`;body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${picHTML(q.g.pic,'pic xl')}<div class="sentence">${esc(q.g.s).replace('___',shown)}</div></div>`}
@@ -1066,18 +1073,20 @@ function pairPick(id){
 /* ================= panel dorosłych ================= */
 let TTAB='kids';
 const isTeacher=()=>A_()?.role==='teacher';
-const myKids=()=>DB.profiles.filter(p=>{const o=p.owner||'teacher';return o===ADULT||(o==='link'&&isTeacher())});
+const myKids=()=>{const a=A_();if(a.role==='parent')return DB.profiles.filter(p=>a.kids.includes(p.id));const pIds=DB.accounts.filter(x=>x.role==='parent').map(x=>x.id);return DB.profiles.filter(p=>!pIds.includes(p.owner))};
 function vAdult(){
-  const a=A_();
-  const tabs=[['kids','👧 Dzieci'],['topics','📚 Tematy'],['rewards','🎁 Nagrody'],['settings','⚙️ Ustawienia']];
+  const a=A_(),T=isTeacher();
+  const tabs=T?[['kids','👧 Dzieci'],['topics','📚 Tematy'],['rewards','🎁 Nagrody'],['settings','⚙️ Ustawienia']]:[['kids','👧 Moje dziecko'],['topics','📚 Tematy'],['settings','⚙️ Ustawienia']];
+  if(!T&&TTAB==='rewards')TTAB='kids';
   let body='';
   if(TTAB==='kids'){
     const kids=myKids();
-    body=`<div class="row" style="margin:0 0 14px"><button class="btn c2" data-act="newKid">➕ Dodaj dziecko</button></div>
-    <div class="tlist">${kids.map(p=>{const pp=pr(p.id);const sets=Array.isArray(p.only)?p.only.map(getSet).filter(Boolean):[];const tps=[...new Set(sets.map(topicOf))];
+    body=`${T?`<div class="row" style="margin:0 0 14px"><button class="btn c2" data-act="newKid">➕ Dodaj dziecko</button></div>`:''}
+    <div class="tlist">${kids.map(p=>{const sets=Array.isArray(p.only)?p.only.map(getSet).filter(Boolean):[];const tps=[...new Set(sets.map(topicOf))];const ps=T?parentsOf(p.id):[];
       return `<div class="card kidcard"><div class="kh"><span class="av">${esc(p.avatar)}</span><div class="grow"><b>${esc(p.name)}</b><div class="muted" style="font-size:14px">${p.age} l. · ⭐ ${balance(p.id)} · ${tps.length?'tematy: '+tps.map(esc).join(', '):'<span style="color:var(--bad)">brak tematów</span>'}</div></div></div>
-      <div class="btns"><button class="btn small c1" data-act="assignKid" data-arg="${p.id}">📚 Tematy</button><button class="btn small c3" data-act="kidLink" data-arg="${p.id}">🔗 Link dla dziecka</button><button class="btn small ghost" data-act="previewKid" data-arg="${p.id}">👀 Podgląd</button><button class="btn small ghost" data-act="kidResults" data-arg="${p.id}">📊 Wyniki</button><button class="btn small ghost" data-act="editKid" data-arg="${p.id}">✏️</button><button class="btn small c4" data-act="delKid" data-arg="${p.id}" aria-label="Usuń">🗑</button></div></div>`}).join('')||'<p class="onbg-muted">Nie ma jeszcze dzieci. Dodaj pierwsze!</p>'}</div>
-    <div class="card" style="margin-top:16px"><h3>🔗 Jak dziecko wchodzi do aplikacji?</h3><p class="help" style="font-size:15px">Dziecko nie ma loginu ani hasła — jego kluczem jest osobisty link. Kliknij „Link dla dziecka” i wyślij go na telefon dziecka albo pokaż kod QR. Po otwarciu dziecko od razu jest na swoim koncie. Warto dodać stronę do ekranu głównego telefonu.<br>Na telefonie dziecka panel dorosłych jest ukryty. Żeby tam wejść, dopisz do adresu <code>#dorosly</code>.</p></div>`;
+      <div class="btns"><button class="btn small c1" data-act="assignKid" data-arg="${p.id}">📚 Tematy</button><button class="btn small c3" data-act="kidLink" data-arg="${p.id}">🔗 Link dla dziecka</button><button class="btn small ghost" data-act="previewKid" data-arg="${p.id}">👀 Podgląd</button><button class="btn small ghost" data-act="kidResults" data-arg="${p.id}">📊 Wyniki</button><button class="btn small ghost" data-act="editKid" data-arg="${p.id}" aria-label="Edytuj">✏️</button>${T?`<button class="btn small c4" data-act="delKid" data-arg="${p.id}" aria-label="Usuń">🗑</button>`:''}</div>
+      ${T?`<div class="btns" style="align-items:center">${ps.map(x=>`<span class="pill">👨‍👩‍👧 ${esc(x.name)}${x.ph?' 🔒':''}</span><button class="btn small c5" data-act="parentLink" data-arg="${x.id}">🔗 Link dla rodzica</button><button class="btn small ghost" data-act="delParent" data-arg="${x.id}|${p.id}" aria-label="Odłącz rodzica">✕</button>`).join('')}<button class="btn small ghost" data-act="parentDlg" data-arg="${p.id}">➕ Rodzic</button></div>`:''}</div>`}).join('')||`<p class="onbg-muted">${T?'Nie ma jeszcze dzieci. Dodaj pierwsze!':'Brak dziecka. Poproś nauczycielkę o nowy link.'}</p>`}</div>
+    <div class="card" style="margin-top:16px"><h3>🔗 Jak to działa?</h3><p class="help" style="font-size:15px">${T?`Dziecko nie ma loginu ani hasła — jego kluczem jest osobisty link („🔗 Link dla dziecka”, z kodem QR). Po otwarciu dziecko od razu jest na swoim koncie i nie widzi panelu dorosłych.<br>Rodzica dodajesz przyciskiem „➕ Rodzic” przy dziecku. Rodzic dostaje swój link: widzi tylko swoje dziecko, wybiera mu tematy z Twojej bazy i robi link dla dziecka.`:`Wybierz dziecku tematy (📚), potem kliknij „🔗 Link dla dziecka” i otwórz ten link na telefonie dziecka. Dziecko od razu trafi na swoje konto.`}<br>Gdyby panel był potrzebny na telefonie dziecka, dopisz do adresu <code>#dorosly</code>.</p></div>`;
   }else if(TTAB==='topics'){
     const groups=topics();
     body=`<div class="row" style="margin:0 0 14px">${isTeacher()?`<button class="btn c2" data-act="newSet">➕ Nowy zestaw</button><button class="btn c3" data-act="newSetPhoto">📷 Zestaw ze zdjęcia</button>`:''}<button class="btn ghost" data-act="importDlg">📥 Import z kodu</button></div>
@@ -1098,16 +1107,15 @@ function vAdult(){
     const s=DB.settings;
     body=`<div class="card"><h3>👤 Konto</h3>
       <label class="lbl" for="acc-name">Nazwa konta</label><input id="acc-name" class="inp" value="${esc(a.name)}" maxlength="30">
-      <label class="lbl" for="acc-pass">Hasło (nieobowiązkowe)</label><input id="acc-pass" class="inp" type="password" placeholder="${a.pass?'•••• (ustawione) — wpisz nowe albo zostaw':'brak hasła'}" maxlength="30">
-      <div class="row"><button class="btn c2 small" data-act="saveAccount">💾 Zapisz</button>${a.pass?`<button class="btn ghost small" data-act="removePass">Usuń hasło</button>`:''}<button class="btn ghost small" data-act="adultTheme">🎨 Wygląd panelu</button></div></div>
+      <label class="lbl" for="acc-pass">Hasło (nieobowiązkowe)</label><input id="acc-pass" class="inp" type="password" placeholder="${a.ph?'•••• (ustawione) — wpisz nowe albo zostaw':'brak hasła'}" maxlength="30">
+      <div class="row"><button class="btn c2 small" data-act="saveAccount">💾 Zapisz</button>${a.ph?`<button class="btn ghost small" data-act="removePass">Usuń hasło</button>`:''}<button class="btn ghost small" data-act="adultTheme">🎨 Wygląd panelu</button></div></div>
     <div class="card" style="margin-top:16px"><h3>📝 Nauka</h3>
       <label class="toggle"><input type="checkbox" ${s.testLock?'checked':''} data-set="testLock"> <span>Test otwiera się dopiero po przejściu kart</span></label>
-      <label class="toggle"><input type="checkbox" ${s.sound?'checked':''} data-set="sound"> <span>Dźwięki „dobrze / źle”</span></label>
       <label class="lbl">Liczba pytań w teście (dla młodszych maks. 12)</label><div class="chips">${[10,15,20,25].map(n=>`<button class="chip ${n===s.testCount?'on':''}" data-act="testCount" data-arg="${n}">${n}</button>`).join('')}</div></div>
-    <div class="card" style="margin-top:16px"><h3>💾 Dane</h3><div class="row">${DB.deleted.length&&isTeacher()?`<button class="btn ghost small" data-act="restoreBuiltins">↺ Przywróć Unit 3</button>`:''}<button class="btn ghost small" data-act="exportAll">💾 Kopia zapasowa</button><button class="btn ghost small" data-act="importAll">📂 Przywróć z kopii</button>${a.role==='parent'?`<button class="btn c4 small" data-act="delAccount">🗑 Usuń konto rodzica</button>`:''}</div>
+    <div class="card" style="margin-top:16px"><h3>💾 Dane</h3><div class="row">${DB.deleted.length&&isTeacher()?`<button class="btn ghost small" data-act="restoreBuiltins">↺ Przywróć Unit 3</button>`:''}<button class="btn ghost small" data-act="exportAll">💾 Kopia zapasowa</button><button class="btn ghost small" data-act="importAll">📂 Przywróć z kopii</button></div>
       <p class="help">Dane są zapisane w tej przeglądarce. Zrób kopię, zanim wyczyścisz przeglądarkę albo zmienisz telefon.</p></div>`;
   }
-  return `<div class="topbar"><span style="font-size:30px">${a.role==='teacher'?'👩‍🏫':'👨‍👩‍👧'}</span><h1 class="grow">${esc(a.name)}</h1><button class="btn ghost small" data-act="logout">Wyloguj</button></div>
+  return `<div class="topbar"><span style="font-size:30px">${a.role==='teacher'?'👩‍🏫':'👨‍👩‍👧'}</span><h1 class="grow">${esc(a.name)}</h1>${a.role==='parent'&&DB.role==='teacher'?`<button class="btn ghost small" data-act="teacherPanel">👩‍🏫 Mój panel</button>`:''}${a.ph?`<button class="btn ghost small" data-act="logout">🔒 Zablokuj</button>`:''}</div>
   <div class="tabs">${tabs.map(([k,t])=>`<button class="btn small tab ${TTAB===k?'on':''}" data-act="ttab" data-arg="${k}">${t}</button>`).join('')}</div>${body}`;
 }
 
@@ -1237,17 +1245,49 @@ async function kidLink(pid){
   if(!Array.isArray(p.only)||!p.only.length){toast('Najpierw wybierz tematy dla dziecka');ASSIGN=null;go('assign',pid);return}
   const sets=p.only.map(getSet).filter(Boolean);
   const b=sets.filter(isBuiltinIntact).map(s=>s.id);
-  const payload={p:{id:p.id,n:p.name,a:p.age,v:p.avatar,t:p.theme||'kolorowy'},b,c:sets.filter(s=>!b.includes(s.id)).map(s=>({id:s.id,n:s.name,u:s.unit,i:s.icon,w:wordsToText(s.words),g:gapsToText(s.gaps),r:s.rule||'',h:s.ruleHTML==='@grammar'?1:0})),r:DB.rewards.map(r=>[r.id,r.icon,r.name,r.cost]),ru:DB.rules};
+  const payload={p:{id:p.id,n:p.name,a:p.age,v:p.avatar,t:p.theme||'kolorowy'},b,c:sets.filter(s=>!b.includes(s.id)).map(setPayload),r:DB.rewards.map(r=>[r.id,r.icon,r.name,r.cost]),ru:DB.rules};
   const link=appURL()+'#dziecko='+await packObj(payload);
+  linkModal(`🔗 Link dla: ${esc(p.avatar)} ${esc(p.name)}`,`To jest „klucz” dziecka — bez loginu i hasła. Wyślij go na telefon dziecka albo niech zeskanuje kod QR. Tematy: ${[...new Set(sets.map(topicOf))].map(esc).join(', ')}.`,link,'Dziecko może zeskanować ten kod aparatem telefonu 📱');
+}
+const setPayload=s=>({id:s.id,n:s.name,u:s.unit,i:s.icon,w:wordsToText(s.words),g:gapsToText(s.gaps),r:s.rule||'',h:s.ruleHTML==='@grammar'?1:0});
+function linkModal(title,help,link,qrHelp){
   const local=/^(file:|http:\/\/(localhost|127\.))/.test(location.href);
-  modal(`<h2>🔗 Link dla: ${esc(p.avatar)} ${esc(p.name)}</h2>
-  <p class="help">To jest „klucz” dziecka — bez loginu i hasła. Wyślij go na telefon dziecka albo niech zeskanuje kod QR. Tematy: ${[...new Set(sets.map(topicOf))].map(esc).join(', ')}.</p>
+  modal(`<h2>${title}</h2><p class="help">${help}</p>
   ${local?`<p class="status warn" style="margin-top:10px">Aplikacja działa teraz tylko na tym komputerze — na telefonie link zadziała, gdy strona będzie w internecie (GitHub Pages).</p>`:''}
   <label class="lbl">Link</label><textarea class="inp linkbox" rows="3" readonly>${esc(link)}</textarea>
   <div class="row"><button class="btn c3" data-act="copy" data-arg="${esc(link)}">📋 Kopiuj</button>${navigator.share?`<button class="btn c5" data-act="shareLink" data-arg="${esc(link)}">📤 Wyślij</button>`:''}</div>
-  <div class="qr" id="kl-qr"></div><p class="help center" id="kl-qrh" hidden>Dziecko może zeskanować ten kod aparatem telefonu 📱</p>
+  <div class="qr" id="kl-qr"></div><p class="help center" id="kl-qrh" hidden>${qrHelp}</p>
   <div class="row end"><button class="btn ghost" data-act="closeModal">Zamknij</button></div>`);
   drawQR(link,$('#kl-qr'));
+}
+/* link rodzica: konto rodzica + jego dziecko + cała baza tematów nauczycielki */
+async function parentLink(aid){
+  const a=DB.accounts.find(x=>x.id===aid);if(!a)return;
+  const kids=a.kids.map(id=>DB.profiles.find(p=>p.id===id)).filter(Boolean);
+  const b=DB.sets.filter(isBuiltinIntact).map(s=>s.id);
+  const payload={pa:{id:a.id,n:a.name,h:a.ph||''},k:kids.map(p=>({id:p.id,n:p.name,a:p.age,v:p.avatar,t:p.theme||'kolorowy',o:Array.isArray(p.only)?p.only:[]})),b,c:DB.sets.filter(s=>!b.includes(s.id)).map(setPayload),r:DB.rewards.map(r=>[r.id,r.icon,r.name,r.cost]),ru:DB.rules};
+  const link=appURL()+'#rodzic='+await packObj(payload);
+  linkModal(`👨‍👩‍👧 Link dla rodzica: ${esc(a.name)}`,`Wyślij ten link rodzicowi. Po otwarciu rodzic od razu jest na swoim koncie i widzi tylko: ${kids.map(p=>esc(p.avatar+' '+p.name)).join(', ')}. ${a.ph?'Konto ma hasło — przekaż je rodzicowi osobno.':'Konto nie ma hasła (rodzic może je ustawić sam).'} Gdy dodasz nowe tematy, wyślij link jeszcze raz.`,link,'Rodzic może zeskanować ten kod aparatem telefonu 📱');
+}
+function applySets(bIds,customs){
+  DB.deleted=DB.deleted.filter(id=>!(bIds||[]).includes(id));ensureBuiltins();
+  (bIds||[]).forEach(id=>{const s=getSet(id),b=BUILTIN.find(x=>x.id===id);if(s&&b)Object.assign(s,makeBuiltin(b))});
+  (customs||[]).forEach(c=>{const s={id:c.id,name:c.n,unit:c.u||'Bez tematu',icon:c.i||'📘',words:parseWords(c.w).words,gaps:parseGaps(c.g).gaps,rule:c.r||'',ruleHTML:c.h?'@grammar':''};const ex=getSet(c.id);ex?Object.assign(ex,s):DB.sets.push(s)});
+}
+function applyRewards(o){if(Array.isArray(o.r))DB.rewards=o.r.map(([id,icon,name,cost])=>({id,icon,name,cost}));if(o.ru)DB.rules={...DEFAULT_RULES,...o.ru}}
+async function applyParentLink(code){
+  const o=await unpackObj(code);if(!o||!o.pa||!o.pa.id)throw new Error('bad');
+  applySets(o.b,o.c);
+  let acc=DB.accounts.find(a=>a.id===o.pa.id);
+  if(acc)acc.name=o.pa.n;else{acc={id:o.pa.id,role:'parent',name:o.pa.n,ph:o.pa.h||'',kids:[],theme:'neutralny'};DB.accounts.push(acc)}
+  (o.k||[]).forEach(k=>{
+    let p=DB.profiles.find(x=>x.id===k.id);const data={name:k.n,age:k.a,avatar:k.v};
+    if(p){Object.assign(p,data);p.only=[...new Set([...(Array.isArray(p.only)?p.only:[]),...(k.o||[])])].filter(getSet)}
+    else{p={id:k.id,theme:k.t||'kolorowy',owner:acc.id,only:(k.o||[]).filter(getSet),...data};DB.profiles.push(p)}
+    if(!acc.kids.includes(p.id))acc.kids.push(p.id);
+  });
+  applyRewards(o);save();
+  return acc;
 }
 let qrLoading=null;
 async function drawQR(text,el){try{if(!window.qrcode){qrLoading=qrLoading||new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});await qrLoading}const q=qrcode(0,'L');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:3,scalable:true});const h=$('#kl-qrh');if(h)h.hidden=false}catch(e){el.innerHTML=''}}
@@ -1256,12 +1296,9 @@ async function applyKidLink(code){
   let p=DB.profiles.find(x=>x.id===o.p.id);
   const data={name:o.p.n,age:o.p.a,avatar:o.p.v,linked:true};
   if(p)Object.assign(p,data);else{p={id:o.p.id,theme:o.p.t||'kolorowy',owner:'link',...data};DB.profiles.push(p)}
-  DB.deleted=DB.deleted.filter(id=>!(o.b||[]).includes(id));ensureBuiltins();
-  (o.b||[]).forEach(id=>{const s=getSet(id),b=BUILTIN.find(x=>x.id===id);if(s&&b)Object.assign(s,makeBuiltin(b))});
-  (o.c||[]).forEach(c=>{const s={id:c.id,name:c.n,unit:c.u||'Bez tematu',icon:c.i||'📘',words:parseWords(c.w).words,gaps:parseGaps(c.g).gaps,rule:c.r||'',ruleHTML:c.h?'@grammar':''};const ex=getSet(c.id);ex?Object.assign(ex,s):DB.sets.push(s)});
+  applySets(o.b,o.c);
   p.only=[...(o.b||[]),...(o.c||[]).map(c=>c.id)];
-  if(Array.isArray(o.r))DB.rewards=o.r.map(([id,icon,name,cost])=>({id,icon,name,cost}));
-  if(o.ru)DB.rules={...DEFAULT_RULES,...o.ru};
+  applyRewards(o);
   DB.cur=p.id;DB.kid=p.id;save();
   return p;
 }
@@ -1282,18 +1319,20 @@ function kidResults(pid){
 let PF_FOR=null;
 const A={
   noop:()=>{},
-  toLanding:()=>{PREVIEW=false;go(ADULT&&A_()?'adult':'landing')},
+  toLanding:()=>{PREVIEW=false;if(ADULT&&A_())go('adult');else openPanel()},
+  teacherPanel:()=>openPanel(DB.accounts.find(a=>a.role==='teacher')),
+  checkPass:a=>{const acc=DB.accounts.find(x=>x.id===a);if(hashPass($('#lp').value)===acc.ph)signIn(acc);else{toast('Złe hasło');$('#lp').value='';$('#lp').focus()}},
+  logout:()=>{const a=A_();ADULT=null;sessionStorage.removeItem('gry_adult');PREVIEW=false;openPanel(a)},
+  parentDlg:a=>parentDlg(a),
+  parentLink:a=>parentLink(a),
+  createParent:a=>{const name=$('#np-name').value.trim();if(!name)return toast('Wpisz imię lub nazwę rodzica');const pw=$('#np-pass').value;const acc={id:'a'+uid(),role:'parent',name,ph:pw?hashPass(pw):'',kids:[a],theme:'neutralny'};DB.accounts.push(acc);save();closeModal();render();parentLink(acc.id)},
+  attachParent:a=>{const [aid,pid]=a.split('|');const acc=DB.accounts.find(x=>x.id===aid);if(!acc.kids.includes(pid))acc.kids.push(pid);save();closeModal();render();parentLink(aid)},
+  delParent:a=>{const [aid,pid]=a.split('|');const acc=DB.accounts.find(x=>x.id===aid);if(!confirm(`Odłączyć rodzica „${acc.name}” od tego dziecka?`))return;acc.kids=acc.kids.filter(x=>x!==pid);if(!acc.kids.length)DB.accounts=DB.accounts.filter(x=>x.id!==aid);save();render()},
   go:a=>go(a),
   closeModal,
   closeModalRender:()=>{closeModal();render()},
   copy:a=>copyText(a),
   chip:(a,el)=>{el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');sfx.tap()},
-  enterTeacher:()=>loginAs(DB.accounts.find(a=>a.role==='teacher')),
-  parentDlg:()=>parentDlg(),
-  enterParent:a=>loginAs(DB.accounts.find(x=>x.id===a)),
-  createParent:()=>{const name=$('#np-name').value.trim();if(!name)return toast('Wpisz imię lub nazwę konta');const acc={id:'a'+uid(),role:'parent',name,pass:$('#np-pass').value,theme:'neutralny'};DB.accounts.push(acc);save();ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);DB.adultDevice=true;save();closeModal();TTAB='kids';go('adult');toast('Konto utworzone ✅')},
-  checkPass:a=>{const acc=DB.accounts.find(x=>x.id===a);if($('#lp').value===acc.pass){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);DB.adultDevice=true;save();closeModal();TTAB='kids';go('adult')}else{toast('Złe hasło');$('#lp').value=''}},
-  logout:()=>{ADULT=null;sessionStorage.removeItem('gry_adult');PREVIEW=false;go(DB.kid&&DB.profiles.some(p=>p.linked)?'landing':'landing')},
   backToKid:()=>{DB.cur=DB.kid;save();go(P()?'home':'kids')},
   pickKid:a=>{DB.cur=a;DB.kid=a;save();go('home')},
   ttab:a=>{TTAB=a||'kids';go('adult')},
@@ -1306,7 +1345,7 @@ const A={
     if(a){Object.assign(DB.profiles.find(p=>p.id===a),data);save();render()}
     else{const p={id:'p'+uid(),...data,owner:ADULT,only:[],theme:'kolorowy'};DB.profiles.push(p);save();ASSIGN=null;go('assign',p.id)}
   },
-  delKid:a=>{const p=DB.profiles.find(x=>x.id===a);if(!confirm(`Usunąć konto „${p.name}” razem z postępami?`))return;DB.profiles=DB.profiles.filter(x=>x.id!==a);delete DB.progress[a];if(DB.cur===a)DB.cur=null;save();render()},
+  delKid:a=>{const p=DB.profiles.find(x=>x.id===a);if(!confirm(`Usunąć konto „${p.name}” razem z postępami?`))return;DB.profiles=DB.profiles.filter(x=>x.id!==a);DB.accounts.forEach(x=>{if(x.role==='parent')x.kids=x.kids.filter(k=>k!==a)});DB.accounts=DB.accounts.filter(x=>x.role!=='parent'||x.kids.length);delete DB.progress[a];if(DB.cur===a)DB.cur=null;save();render()},
   assignKid:a=>{ASSIGN=null;go('assign',a)},
   selectTopic:a=>{DB.sets.filter(s=>topicOf(s)===a).forEach(s=>ASSIGN.sel.add(s.id));render()},
   saveAssign:a=>{const p=DB.profiles.find(x=>x.id===ASSIGN.pid);p.only=DB.sets.filter(s=>ASSIGN.sel.has(s.id)).map(s=>s.id);save();const pid=p.id;ASSIGN=null;TTAB='kids';go('adult');toast('Zapisano tematy ✅');if(a==='1')kidLink(pid)},
@@ -1319,9 +1358,8 @@ const A={
   kidTheme:()=>themePicker(false),
   adultTheme:()=>themePicker(true),
   setTheme:a=>{const [t,ad]=a.split('|');if(ad==='1'){A_().theme=t}else{P().theme=t}save();applyTheme();document.querySelectorAll('.themecard').forEach(c=>c.classList.toggle('on',c.dataset.arg===a))},
-  saveAccount:()=>{const a=A_();const n=$('#acc-name').value.trim();if(n)a.name=n;const pw=$('#acc-pass').value;if(pw)a.pass=pw;save();toast('Zapisano ✅');render()},
-  removePass:()=>{A_().pass='';save();toast('Hasło usunięte');render()},
-  delAccount:()=>{const a=A_();if(!confirm(`Usunąć konto „${a.name}” i dzieci z tego konta?`))return;DB.profiles.filter(p=>p.owner===a.id).forEach(p=>delete DB.progress[p.id]);DB.profiles=DB.profiles.filter(p=>p.owner!==a.id);DB.accounts=DB.accounts.filter(x=>x.id!==a.id);save();A.logout()},
+  saveAccount:()=>{const a=A_();const n=$('#acc-name').value.trim();if(n)a.name=n;const pw=$('#acc-pass').value;if(pw)a.ph=hashPass(pw);save();toast('Zapisano ✅');render()},
+  removePass:()=>{A_().ph='';save();toast('Hasło usunięte');render()},
   addReward:()=>{DB.rewards.push({id:'r'+uid(),icon:'🎁',name:'Nowa nagroda',cost:50});save();render()},
   delReward:a=>{DB.rewards.splice(+a,1);save();render()},
   buyReward:a=>buyReward(a),
@@ -1386,6 +1424,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{
   if($('#overlay')){if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.tagName==='INPUT'){const b=$('#overlay .row.end .btn:last-child');b&&b.click()}return}
+  if(e.key==='Enter'&&e.target.id==='lp'&&VIEW.name==='login'){const b=document.querySelector('[data-act=checkPass]');b&&b.click();return}
   if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.wf==='pic'&&ED){e.preventDefault();A.addWord();return}
   if(VIEW.name==='quiz'&&Q){
     const q=Q.items[Q.i];
@@ -1396,25 +1435,32 @@ document.addEventListener('keydown',e=>{
   }
   if(VIEW.name==='cards'&&L&&!L.done){if(e.key===' '){e.preventDefault();A.flip()}if(e.key==='ArrowRight')A.cardKnow();if(e.key==='ArrowLeft')A.cardAgain()}
 });
-window.addEventListener('hashchange',()=>{if(/dziecko=|uczen=|dorosly|nauczyciel|import=/.test(location.hash))location.reload()});
+window.addEventListener('hashchange',()=>{if(/dziecko=|uczen=|rodzic=|dorosly|nauczyciel|import=/.test(location.hash))location.reload()});
 
 /* ================= start ================= */
 (async function start(){
   const h=location.hash;
   const k=h.match(/(?:dziecko|uczen)=([A-Za-z0-9_\-]+)/);
+  const r=h.match(/rodzic=([A-Za-z0-9_\-]+)/);
+  if(r){
+    history.replaceState(null,'',location.pathname+location.search);
+    try{const acc=await applyParentLink(r[1]);if(!DB.role)DB.role='parent';save();openPanel(acc);toast(`Witaj, ${acc.name}! 👋`)}
+    catch(e){VIEW={name:'broken'};render()}
+    return;
+  }
   if(k){
     VIEW={name:'home'};
     if(DB.lastKid!==k[1]){
-      try{const p=await applyKidLink(k[1]);DB.lastKid=k[1];save();render();toast(`Cześć, ${p.name}! 👋`);return}
-      catch(e){VIEW={name:'landing'};render();toast('Ten link jest uszkodzony 😕 Poproś o nowy.');return}
+      try{const p=await applyKidLink(k[1]);DB.lastKid=k[1];if(!DB.role)DB.role='kid';save();render();toast(`Cześć, ${p.name}! 👋`);return}
+      catch(e){VIEW={name:'broken'};render();return}
     }
     DB.cur=DB.kid;save();render();return;
   }
-  if(/dorosly|nauczyciel|rodzic/.test(h)){history.replaceState(null,'',location.pathname+location.search);VIEW={name:ADULT&&A_()?'adult':'landing'};render();return}
-  if(ADULT&&A_())VIEW={name:'adult'};
-  else if(DB.kid){DB.cur=DB.kid;VIEW={name:P()?'home':'kids'}}
-  else VIEW={name:'landing'};
-  render();
+  /* awaryjne wejście dorosłego na telefonie dziecka */
+  if(/dorosly|nauczyciel/.test(h)){history.replaceState(null,'',location.pathname+location.search);if(ADULT&&A_())go('adult');else openPanel();return}
+  if(ADULT&&A_()){VIEW={name:'adult'};render()}
+  else if(DB.role==='kid'&&DB.kid){DB.cur=DB.kid;VIEW={name:P()?'home':'kids'};render()}
+  else openPanel();
   const m=h.match(/import=([A-Za-z0-9_\-]+)/);
   if(m){history.replaceState(null,'',location.pathname+location.search);try{offerImport(decodeSet(m[1]))}catch(e){toast('Link do zestawu jest uszkodzony 😕')}}
 })();

@@ -4,11 +4,12 @@ Gryzek to włochaty potworek, który zjada angielskie słówka. Aplikacja to jed
 
 ## Kto co robi
 
-- **Nauczycielka** wchodzi bez logowania (hasło można ustawić w Ustawieniach).
+- **Nauczycielka**: strona od razu otwiera jej panel (hasło nieobowiązkowe, w Ustawieniach).
   - Dodaje dzieci, wybiera im tematy i tworzy osobisty **link dla dziecka** z kodem QR.
+  - Przy dziecku dodaje **rodzica** („➕ Rodzic”) i wysyła mu **link dla rodzica**.
   - Tworzy i edytuje zestawy słówek: ręcznie, z listy albo ze zdjęcia.
-- **Rodzic** zakłada własne konto (hasło nieobowiązkowe), dodaje dziecko i wybiera tematy z gotowej bazy.
-- **Dziecko** nie ma loginu. Jego kluczem jest link. Po otwarciu od razu jest na swoim koncie.
+- **Rodzic** wchodzi swoim linkiem (hasło nieobowiązkowe). Widzi tylko swoje dziecko, wybiera mu tematy z bazy nauczycielki i robi link dla dziecka.
+- **Dziecko** nie ma loginu. Jego kluczem jest link. Widzi tylko swoje konto, bez drogi do panelu dorosłych.
 
 ## Tematy
 
@@ -18,8 +19,10 @@ Gryzek to włochaty potworek, który zjada angielskie słówka. Aplikacja to jed
 
 ## Nauka
 
-1. Karty z wymową.
-2. Gry: wybór tłumaczenia, słuchanie, pary, układanie z literek, pisanie, gramatyka.
+1. Karty ze słówkami.
+2. Gry: wybór tłumaczenia, pary, układanie z literek, pisanie, gramatyka.
+
+Aplikacja działa bez dźwięku (bez syntezatora wymowy i sygnałów).
 3. Test z oceną od 1 do 6. Jest też „Wielki test” z całego tematu.
 
 Dzieci poniżej 10 lat mają łatwiejszy tryb.
