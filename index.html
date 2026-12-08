@@ -769,6 +769,7 @@ function vLanding(){
 function vKids(){
   const kids=DB.profiles.filter(p=>p.linked);
   return `<header class="hero">${gryzek('happy')}<h1 class="logo-text onbg-h">Gry<span>zek</span></h1></header>
+  <div class="row" style="margin:0 0 8px"><button class="btn ghost small" data-act="toLanding">← Nauczycielka / rodzic</button></div>
   <h2 class="center onbg-h">Kto się dziś uczy?</h2>
   <div class="profiles">${kids.map(p=>`<button class="profile card" data-act="pickKid" data-arg="${p.id}"><span class="av">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span class="pill gold">⭐ ${balance(p.id)}</span></button>`).join('')}</div>`;
 }
@@ -811,7 +812,7 @@ function vHome(){
   const greet=groups.length?(isEasy()?`Cześć, ${esc(p.name)}! Mniam, jestem głodny słówek! Co dziś zjadamy? 😋`:`Cześć, ${esc(p.name)}! Najpierw karty, potem gry i test. Za każdą dobrą odpowiedź dostajesz ⭐!`):`Cześć, ${esc(p.name)}! Twoja nauczycielka jeszcze nie wybrała tematów. Zajrzyj później 🙂`;
   const canSwitch=DB.kid&&DB.profiles.filter(x=>x.linked).length>1;
   return `${PREVIEW?`<div class="banner">👀 Podgląd konta ucznia<span class="grow"></span><button class="btn ghost small" data-act="endPreview">← Panel</button></div>`:''}
-  <div class="topbar"><button class="me" data-act="${PREVIEW?'':'noop'}"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill gold">⭐ ${balance()}</span>${pp.streak?`<span class="pill">🔥 ${pp.streak}</span>`:''}${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="kids" aria-label="Zmień ucznia">👥</button>`:''}</div>
+  <div class="topbar">${PREVIEW?'':`<button class="btn ghost back" data-act="toLanding" aria-label="Wstecz do wyboru konta" title="Konto nauczycielki / rodzica">←</button>`}<button class="me" data-act="noop"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill gold">⭐ ${balance()}</span>${pp.streak?`<span class="pill">🔥 ${pp.streak}</span>`:''}${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="kids" aria-label="Zmień ucznia">👥</button>`:''}</div>
   ${mascot(greet,groups.length?'happy':'wow')}
   <div class="quick"><button class="btn c7" data-act="go" data-arg="shop"><span>🎁</span>Nagrody</button><button class="btn c5" data-act="go" data-arg="awards"><span>🏅</span>Odznaki</button><button class="btn c3" data-act="go" data-arg="awards"><span>📒</span>Oceny</button><button class="btn c2" data-act="kidTheme"><span>🎨</span>Wygląd</button></div>
   ${groups.map(([u,sets])=>{const ut=pp.units[u];return `<section class="unit"><div class="unit-head"><h2 class="onbg-h">${esc(u)}</h2>${sets.length>1?`<button class="btn c5 small" data-act="unitTest" data-arg="${esc(u)}">🏆 Wielki test${ut&&ut.best!=null?' · '+ut.best+'%':''}</button>`:''}</div>
@@ -1063,7 +1064,7 @@ function pairPick(id){
 /* ================= panel dorosłych ================= */
 let TTAB='kids';
 const isTeacher=()=>A_()?.role==='teacher';
-const myKids=()=>DB.profiles.filter(p=>(p.owner||'teacher')===ADULT);
+const myKids=()=>DB.profiles.filter(p=>{const o=p.owner||'teacher';return o===ADULT||(o==='link'&&isTeacher())});
 function vAdult(){
   const a=A_();
   const tabs=[['kids','👧 Dzieci'],['topics','📚 Tematy'],['rewards','🎁 Nagrody'],['settings','⚙️ Ustawienia']];
@@ -1251,8 +1252,8 @@ async function drawQR(text,el){try{if(!window.qrcode){qrLoading=qrLoading||new P
 async function applyKidLink(code){
   const o=await unpackObj(code);if(!o||!o.p||!o.p.id)throw new Error('bad');
   let p=DB.profiles.find(x=>x.id===o.p.id);
-  const data={name:o.p.n,age:o.p.a,avatar:o.p.v,linked:true,owner:'link'};
-  if(p)Object.assign(p,data);else{p={id:o.p.id,theme:o.p.t||'kolorowy',...data};DB.profiles.push(p)}
+  const data={name:o.p.n,age:o.p.a,avatar:o.p.v,linked:true};
+  if(p)Object.assign(p,data);else{p={id:o.p.id,theme:o.p.t||'kolorowy',owner:'link',...data};DB.profiles.push(p)}
   DB.deleted=DB.deleted.filter(id=>!(o.b||[]).includes(id));ensureBuiltins();
   (o.b||[]).forEach(id=>{const s=getSet(id),b=BUILTIN.find(x=>x.id===id);if(s&&b)Object.assign(s,makeBuiltin(b))});
   (o.c||[]).forEach(c=>{const s={id:c.id,name:c.n,unit:c.u||'Bez tematu',icon:c.i||'📘',words:parseWords(c.w).words,gaps:parseGaps(c.g).gaps,rule:c.r||'',ruleHTML:c.h?'@grammar':''};const ex=getSet(c.id);ex?Object.assign(ex,s):DB.sets.push(s)});
@@ -1279,6 +1280,7 @@ function kidResults(pid){
 let PF_FOR=null;
 const A={
   noop:()=>{},
+  toLanding:()=>{PREVIEW=false;go(ADULT&&A_()?'adult':'landing')},
   go:a=>go(a),
   closeModal,
   closeModalRender:()=>{closeModal();render()},
