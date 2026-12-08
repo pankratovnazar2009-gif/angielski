@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffc93c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Słówkowo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Słówkowo — uczymy się angielskich słówek</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,6 +20,8 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+html{-webkit-text-size-adjust:100%}
+button,label,.flip{touch-action:manipulation}
 body{
   font-family:Nunito,"Trebuchet MS",system-ui,sans-serif; color:var(--ink); font-weight:700;
   background:var(--paper);
@@ -94,6 +100,14 @@ p{margin:0}
 .setcard:hover{transform:translateY(-3px)}
 .setcard:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:var(--c,var(--sun));border-bottom:3px solid var(--ink)}
 .set-ic{font-size:40px;line-height:1}
+.set-badges:empty{display:none}
+.set-info{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.setlist{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;border:2px dashed #eadfc4;border-radius:14px;padding:10px}
+.setlist label{display:flex;align-items:center;gap:10px;font-size:16px;cursor:pointer}
+.setlist input{width:22px;height:22px;accent-color:#2fb67c;flex:none}
+.qr{display:flex;justify-content:center;margin-top:14px}
+.qr svg,.qr img{width:200px;height:200px;border:3px solid var(--ink);border-radius:14px;background:#fff}
+.linkbox{font-size:13px;word-break:break-all;min-height:0}
 .set-name{font-size:19px;font-weight:900;line-height:1.2}
 .set-meta{color:var(--muted);font-size:15px}
 .set-badges{display:flex;gap:6px;flex-wrap:wrap;min-height:26px}
@@ -238,18 +252,61 @@ select.inp{width:auto;font-size:16px;padding:8px 12px}
 #toast.show{transform:translateX(-50%) translateY(0)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:70;display:none}
 
-@media (max-width:560px){
-  #app{padding:12px 12px 80px}
-  .logo-text{font-size:38px}.logo-mark{font-size:50px}
-  .en-big,.qbox .en-big{font-size:32px}.tr-big{font-size:26px}
-  .flip{height:300px}
-  .opt{font-size:17px;min-height:66px}
-  .sentence{font-size:22px}
-  .step-num{width:40px;height:40px;font-size:19px}
-  .step{gap:10px}
+@media (max-width:600px){
+  body{background-size:20px 20px}
+  #app{padding:calc(10px + env(safe-area-inset-top)) 12px calc(130px + env(safe-area-inset-bottom))}
+  .card{border-radius:20px;padding:14px;box-shadow:0 5px 0 var(--ink)}
+  .btn{font-size:17px;padding:12px 16px}
+  .btn.back{width:44px;height:44px;font-size:20px}
+  .topbar{gap:10px;margin-bottom:14px}
+  .topbar h1{font-size:18px}
+  .hero{margin:10px 0 18px}
+  .logo-text{font-size:36px}.logo-mark{font-size:48px}.tag{font-size:15px}
+  .profiles{grid-template-columns:1fr 1fr;gap:12px}
+  .profile{font-size:18px;padding:14px 8px}
+  .profile .av{font-size:52px}
+  .mascot{margin:2px 0 16px}.mascot .owl{font-size:40px}
+  .bubble{font-size:15px;padding:10px 13px;border-radius:16px}
+  .unit-head h2{font-size:22px}
+  .sets{grid-template-columns:1fr;gap:12px}
+  .setcard{flex-direction:row;align-items:center;gap:12px;padding:20px 14px 14px}
+  .setcard:before{height:9px}
+  .set-ic{font-size:38px;width:48px;text-align:center;flex:none}
+  .set-name{font-size:17px}
+  .set-info{gap:4px}
+  .step-num{display:none}
+  .step h3{font-size:19px}
+  .games{grid-template-columns:1fr 1fr;gap:10px}
+  .game{min-height:92px;font-size:15px;padding:10px 6px}
+  .game .gi{font-size:28px}
+  .wordlist td{padding:7px 3px}
+  .wordlist .we{font-size:16px}
+  .flip{height:min(300px,46vh)}
+  .face{padding:16px}
+  .pic.xl{font-size:76px}
+  .en-big,.qbox .en-big{font-size:30px}.tr-big{font-size:24px}.en-small{font-size:18px}
+  .qbox{padding:16px 12px;margin-bottom:14px}
+  .qtitle{font-size:13px}
+  .opts{gap:10px}
+  .opt{font-size:17px;min-height:64px;padding:10px 8px}
+  .speaker-big{width:96px;height:96px;font-size:44px}
+  .type-in{font-size:24px}
+  .sentence{font-size:21px}
+  .feedback{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;font-size:17px;padding:12px 14px;z-index:40}
   .twocol{grid-template-columns:1fr}
-  .slot{width:36px;height:46px;font-size:22px}
+  .slots{gap:4px}
+  .slot{width:34px;height:44px;font-size:21px;border-radius:10px}
+  .slot.space{width:12px}
+  .tiles{gap:8px}
   .tile{width:46px;height:50px;font-size:24px}
+  .pairs{gap:8px}.pairs .col{gap:8px}
+  .pcard{font-size:15px;min-height:58px;padding:8px 6px}
+  .result{padding:20px 12px}.result .big-stars{font-size:44px}.result .score{font-size:36px}
+  .preps{grid-template-columns:repeat(2,1fr)}
+  .gtable td{font-size:15px;padding:8px}
+  .overlay{padding:10px}
+  .chip{font-size:16px;padding:7px 11px}
+  .row{gap:10px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -558,10 +615,11 @@ function vProfiles(){
   <h2 class="center">Kto się dziś uczy?</h2>
   <div class="profiles">
     ${DB.profiles.map(p=>`<button class="profile card" data-act="pickProfile" data-arg="${p.id}"><span class="av">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span class="pill">⭐ ${prog(p.id).stars}</span></button>`).join('')}
-    <button class="profile card add" data-act="addProfile"><span class="av">➕</span><b>Dodaj ucznia</b></button>
+    ${kidMode()?'':`<button class="profile card add" data-act="addProfile"><span class="av">➕</span><b>Dodaj ucznia</b></button>`}
   </div>
-  <div class="foot"><button class="btn ghost small" data-act="teacher">🔒 Panel nauczyciela</button></div>`;
+  ${kidMode()?'':`<div class="foot"><button class="btn ghost small" data-act="teacher">🔒 Panel nauczyciela</button></div>`}`;
 }
+let PF_TEACHER=false;
 function profileForm(p){
   const isNew=!p;p=p||{name:'',age:11,avatar:pick(AVATARS)};
   modal(`<h2>${isNew?'Nowy uczeń 🎉':'Mój profil'}</h2>
@@ -571,24 +629,28 @@ function profileForm(p){
   <label class="lbl">Wybierz bohatera</label><div class="chips av-chips" id="pf-av">${AVATARS.map(a=>`<button class="chip ${a===p.avatar?'on':''}" data-act="chip" data-arg="${a}">${a}</button>`).join('')}</div>
   <div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn mint" data-act="saveProfile" data-arg="${isNew?'':p.id}">Gotowe ✅</button></div>`);
 }
-function groupUnits(){const m=new Map();DB.sets.forEach(s=>{const u=s.unit||'Moje zestawy';if(!m.has(u))m.set(u,[]);m.get(u).push(s)});return [...m]}
+/* zestawy widoczne dla ucznia (nauczyciel może przydzielić tylko część) */
+function visibleSets(){const p=P();return p&&Array.isArray(p.only)?DB.sets.filter(s=>p.only.includes(s.id)):DB.sets}
+const kidMode=()=>!!DB.kid;
+function groupUnits(){const m=new Map();visibleSets().forEach(s=>{const u=s.unit||'Moje zestawy';if(!m.has(u))m.set(u,[]);m.get(u).push(s)});return [...m]}
 function setCard(s,i){
   const st=sp(s.id),total=s.words.length,learned=s.words.filter(w=>st.learned[w.en]).length;
   const pct=total?learned/total:(st.rule?1:0);
   const meta=[total?plural(total,W_FORMS):'',s.gaps.length?plural(s.gaps.length,S_FORMS):''].filter(Boolean).join(' · ');
   return `<button class="setcard card" style="--c:${COLORS[i%COLORS.length]}" data-act="openSet" data-arg="${s.id}">
-    <span class="set-ic">${esc(s.icon||'📘')}</span><span class="set-name">${esc(s.name)}</span><span class="set-meta">${meta}</span>
+    <span class="set-ic">${esc(s.icon||'📘')}</span><span class="set-info"><span class="set-name">${esc(s.name)}</span><span class="set-meta">${meta}</span>
     <span class="bar"><i style="width:${Math.round(pct*100)}%"></i></span>
-    <span class="set-badges">${setLearned(s)?'<em class="b ok">✅ nauczone</em>':''}${st.best!=null?`<em class="b">test ${starsFor(st.best)} ${st.best}%</em>`:''}</span></button>`;
+    <span class="set-badges">${setLearned(s)?'<em class="b ok">✅ nauczone</em>':''}${st.best!=null?`<em class="b">test ${starsFor(st.best)} ${st.best}%</em>`:''}</span></span></button>`;
 }
 function vHome(){
   const p=P();const units=groupUnits();let idx=0;
   const greet=isEasy()?`Cześć, ${esc(p.name)}! Wybierz, czego się dziś uczymy 👇`:`Cześć, ${esc(p.name)}! Najpierw uczymy się słówek, potem gramy i piszemy test 💪`;
-  return `<div class="topbar"><button class="me" data-act="editProfile"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill big">⭐ ${prog().stars}</span><button class="btn ghost small" data-act="go" data-arg="profiles" aria-label="Zmień ucznia">👥</button></div>
+  const canSwitch=!kidMode()||DB.profiles.length>1;
+  return `<div class="topbar"><button class="me" data-act="editProfile"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill big">⭐ ${prog().stars}</span>${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="profiles" aria-label="Zmień ucznia">👥</button>`:''}</div>
   ${mascot(greet)}
   ${units.length?units.map(([u,sets])=>{const ut=prog().units[u];return `<section class="unit"><div class="unit-head"><h2>${esc(u)}</h2>${sets.length>1?`<button class="btn grape small" data-act="unitTest" data-arg="${esc(u)}">🏆 Wielki test${ut&&ut.best!=null?' · '+ut.best+'%':''}</button>`:''}</div>
     <div class="sets">${sets.map(s=>setCard(s,idx++)).join('')}</div></section>`}).join(''):`<div class="card center"><p>Nie ma jeszcze zestawów słówek. Poproś nauczyciela, żeby je dodał 🙂</p></div>`}
-  <div class="foot"><button class="btn ghost small" data-act="teacher">🔒 Panel nauczyciela</button></div>`;
+  ${kidMode()?'':`<div class="foot"><button class="btn ghost small" data-act="teacher">🔒 Panel nauczyciela</button></div>`}`;
 }
 
 /* ================= zestaw ================= */
@@ -697,7 +759,7 @@ function startTest(setId){
   go('quiz');
 }
 function startUnitTest(unit){
-  const sets=DB.sets.filter(s=>(s.unit||'Moje zestawy')===unit);
+  const sets=visibleSets().filter(s=>(s.unit||'Moje zestawy')===unit);
   if(DB.settings.testLock){const nl=sets.filter(s=>!setLearned(s));if(nl.length){toast(`Najpierw naucz się wszystkich zestawów. Zostało: ${nl.length} 🙂`);return}}
   const n=isEasy()?15:Math.max(20,DB.settings.testCount);
   Q={mode:'test',unit,setIds:sets.map(s=>s.id),back:null,title:'🏆 Wielki test: '+unit,items:buildTest(sets,n),i:0,correct:0,firstTotal:0,mistakes:[],state:null,tries:new Map()};
@@ -767,7 +829,7 @@ function vResult(){
   return `<div class="card result">${mascot(msg)}
   <div class="big-stars">${starsFor(r.pct)}</div><div class="score">${r.correct} / ${r.total}</div><p class="muted">${r.pct}% dobrze za pierwszym razem · +${r.correct} ⭐</p>
   ${r.mistakes.length?`<div style="margin-top:20px;text-align:left"><h3>🔎 Nad tym jeszcze popracuj:</h3>${r.mistakes.map(m=>`<div class="mist"><span>${m.q.type==='gap'?esc(m.q.g.s):m.q.type==='choiceTr'?esc(m.q.w.en):esc(m.q.w.pl)}</span><span>${m.given?`<s>${esc(m.given)}</s> → `:''}<b>${esc(m.q.type==='gap'?m.q.a:m.q.type==='choiceTr'?m.q.w.pl:m.q.w.en)}</b></span></div>`).join('')}</div>`:''}
-  <div class="row center">${r.mistakes.length?`<button class="btn coral" data-act="fixMistakes">🔁 Poćwicz błędy</button>`:''}
+  <div class="row center">${r.mode==='test'?`<button class="btn grape" data-act="shareResult">📤 Wyślij wynik</button>`:''}${r.mistakes.length?`<button class="btn coral" data-act="fixMistakes">🔁 Poćwicz błędy</button>`:''}
   ${r.back?`<button class="btn mint" data-act="openSet" data-arg="${r.back}">Do zestawu</button>`:''}<button class="btn ghost" data-act="go" data-arg="home">🏠 Start</button></div></div>`;
 }
 function fixMistakes(){
@@ -816,14 +878,17 @@ function teacherGate(){
 }
 function vTeacher(){
   if(!TAUTH){afterHooks.push(teacherGate);return vProfiles()}
-  const tabs=[['sets','📚 Zestawy słówek'],['results','📊 Wyniki uczniów'],['settings','⚙️ Ustawienia']];
+  const tabs=[['sets','📚 Zestawy słówek'],['results','👧 Uczniowie i linki'],['settings','⚙️ Ustawienia']];
   let body='';
   if(TTAB==='sets'){
     body=`<div class="row" style="margin-top:0;margin-bottom:16px"><button class="btn mint" data-act="newSet">➕ Nowy zestaw</button><button class="btn sky" data-act="newSetPhoto">📷 Zestaw ze zdjęcia</button><button class="btn ghost" data-act="importDlg">📥 Import z kodu</button></div>
     <div class="tlist">${DB.sets.map(s=>`<div class="card trow"><span class="ic">${esc(s.icon||'📘')}</span><div class="nm"><b>${esc(s.name)}</b><span>${esc(s.unit||'')} · ${plural(s.words.length,W_FORMS)}${s.gaps.length?' · '+plural(s.gaps.length,S_FORMS):''}</span></div>
       <button class="btn small ghost" data-act="editSet" data-arg="${s.id}">✏️ Edytuj</button><button class="btn small sky" data-act="shareSet" data-arg="${s.id}">📤 Udostępnij</button><button class="btn small coral" data-act="delSet" data-arg="${s.id}" aria-label="Usuń">🗑</button></div>`).join('')||'<p class="muted">Brak zestawów.</p>'}</div>`;
   }else if(TTAB==='results'){
-    body=DB.profiles.length?DB.profiles.map(p=>{const pr=prog(p.id);
+    body=`<div class="card" style="margin-bottom:16px;background:#f3fff9"><h3>🔗 Jak uczeń wchodzi do aplikacji?</h3>
+      <p class="help" style="font-size:15px">1. Dodaj ucznia. 2. Kliknij „Link dla ucznia” i wybierz zestawy. 3. Wyślij link na telefon dziecka (albo niech zeskanuje kod QR).<br>Dziecko otwiera link i od razu jest na swoim profilu ze swoimi zestawami. Najlepiej dodać stronę do ekranu głównego telefonu („Udostępnij → Do ekranu początkowego”).<br>Na telefonie ucznia przycisk panelu nauczyciela jest ukryty. Żeby tam wejść, dopisz do adresu <code>#nauczyciel</code>.</p>
+      <div class="row"><button class="btn mint" data-act="teacherAddKid">➕ Dodaj ucznia</button></div></div>`;
+    body+=DB.profiles.length?DB.profiles.map(p=>{const pr=prog(p.id);
       const rows=DB.sets.map(s=>{const st=sp(s.id,p.id);const l=s.words.filter(w=>st.learned[w.en]).length;const last=st.history[st.history.length-1];
         return `<tr><td>${esc(s.icon)} ${esc(s.name)}</td><td>${s.words.length?l+'/'+s.words.length:(st.rule?'✓':'—')}</td><td>${st.best!=null?starsFor(st.best)+' '+st.best+'%':'—'}</td><td>${st.history.length}</td><td>${last?fmtDate(last.d):'—'}</td></tr>`}).join('');
       const units=Object.entries(pr.units||{}).map(([u,x])=>`<p class="help">🏆 Wielki test ${esc(u)}: najlepiej ${x.best}% · prób: ${x.history.length}</p>`).join('');
@@ -831,8 +896,8 @@ function vTeacher(){
       return `<div class="card" style="margin-bottom:16px"><div class="topbar" style="margin:0 0 10px"><span class="av sm">${esc(p.avatar)}</span><h2>${esc(p.name)}</h2><span class="muted">${p.age} l.</span><span class="grow"></span><span class="pill">⭐ ${pr.stars}</span></div>
       <div style="overflow-x:auto"><table class="restable"><tr><th>Zestaw</th><th>Nauczone</th><th>Test</th><th>Prób</th><th>Ostatni</th></tr>${rows}</table></div>${units}
       ${weak.length?`<p class="help">😬 Najtrudniejsze słówka: <b>${weak.map(esc).join(', ')}</b></p>`:''}
-      <div class="row"><button class="btn small ghost" data-act="resetProfile" data-arg="${p.id}">↺ Wyzeruj postępy</button><button class="btn small coral" data-act="delProfile" data-arg="${p.id}">🗑 Usuń ucznia</button></div></div>`}).join(''):'<p class="muted">Nie ma jeszcze uczniów.</p>';
-    body+=`<p class="help">Wyniki są zapisane na tym urządzeniu (w przeglądarce).</p>`;
+      <div class="row"><button class="btn small sky" data-act="kidLink" data-arg="${p.id}">🔗 Link dla ucznia</button><button class="btn small ghost" data-act="editKid" data-arg="${p.id}">✏️ Profil</button><button class="btn small ghost" data-act="resetProfile" data-arg="${p.id}">↺ Wyzeruj postępy</button><button class="btn small coral" data-act="delProfile" data-arg="${p.id}">🗑 Usuń ucznia</button></div></div>`}).join(''):'<p class="muted">Nie ma jeszcze uczniów.</p>';
+    body+=`<p class="help">Wyniki widać tutaj tylko wtedy, gdy uczeń ćwiczy na tym urządzeniu. Gdy uczy się na swoim telefonie, po teście może wysłać wynik przyciskiem „📤 Wyślij wynik”.</p>`;
   }else{
     const s=DB.settings;
     body=`<div class="card"><label class="toggle"><input type="checkbox" ${s.testLock?'checked':''} data-set="testLock"> <span>Test otwiera się dopiero po przejściu kart</span></label>
@@ -972,20 +1037,96 @@ function offerImport(set){
 }
 function addImported(set){const dup=DB.sets.find(s=>s.name===set.name&&s.unit===set.unit);if(dup){Object.assign(dup,{...set,id:dup.id});toast('Zestaw zaktualizowany ✅')}else{DB.sets.push(set);toast('Zestaw dodany ✅')}save()}
 
+/* ================= osobisty link ucznia ================= */
+const bytesToB64u=b=>{let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64uToBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function packObj(o){
+  const s=JSON.stringify(o);
+  if('CompressionStream' in window){try{const st=new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+bytesToB64u(new Uint8Array(await new Response(st).arrayBuffer()))}catch(e){}}
+  return 'j'+b64e(s);
+}
+async function unpackObj(c){
+  if(c[0]==='z'){const st=new Blob([b64uToBytes(c.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
+  return JSON.parse(b64d(c.slice(1)));
+}
+function appURL(){return location.origin+location.pathname}
+function kidLinkDlg(pid){
+  const p=DB.profiles.find(x=>x.id===pid);const sel=Array.isArray(p.only)?p.only:DB.sets.map(s=>s.id);
+  modal(`<h2>🔗 Link dla: ${esc(p.avatar)} ${esc(p.name)}</h2>
+  <p class="help">Zaznacz zestawy, które uczeń ma widzieć.</p>
+  <div class="setlist" id="kl-sets">${DB.sets.map(s=>`<label><input type="checkbox" value="${s.id}" ${sel.includes(s.id)?'checked':''}> ${esc(s.icon)} ${esc(s.name)}</label>`).join('')}</div>
+  <div class="row"><button class="btn mint" data-act="makeKidLink" data-arg="${p.id}">✨ Utwórz link</button></div>
+  <div id="kl-out"></div>
+  <div class="row end"><button class="btn ghost" data-act="closeModal">Zamknij</button></div>`);
+}
+async function makeKidLink(pid){
+  const p=DB.profiles.find(x=>x.id===pid);
+  const ids=[...document.querySelectorAll('#kl-sets input:checked')].map(i=>i.value);
+  if(!ids.length)return toast('Zaznacz chociaż jeden zestaw');
+  p.only=ids;save();
+  const sets=ids.map(getSet).filter(Boolean);
+  const payload={p:{id:p.id,n:p.name,a:p.age,v:p.avatar},b:sets.filter(s=>s.builtin&&isBuiltinIntact(s)).map(s=>s.id),c:[]};
+  sets.filter(s=>!payload.b.includes(s.id)).forEach(s=>payload.c.push({id:s.id,n:s.name,u:s.unit,i:s.icon,w:wordsToText(s.words),g:gapsToText(s.gaps),r:s.rule||'',h:s.ruleHTML==='@grammar'?1:0}));
+  const link=appURL()+'#uczen='+await packObj(payload);
+  const local=/^(file:|http:\/\/(localhost|127\.))/.test(location.href);
+  $('#kl-out').innerHTML=`${local?`<p class="status warn" style="margin-top:12px">Teraz aplikacja działa tylko na tym komputerze, więc link na telefonie się nie otworzy. Zadziała, gdy strona będzie w internecie (GitHub Pages).</p>`:''}
+    <label class="lbl">Link ucznia</label><textarea class="inp linkbox" rows="3" readonly>${esc(link)}</textarea>
+    <div class="row"><button class="btn sky" data-act="copy" data-arg="${esc(link)}">📋 Kopiuj</button>${navigator.share?`<button class="btn grape" data-act="shareLink" data-arg="${esc(link)}">📤 Wyślij</button>`:''}</div>
+    <div class="qr" id="kl-qr"></div>`;
+  drawQR(link,$('#kl-qr'));
+  render();
+}
+function isBuiltinIntact(s){const b=BUILTIN.find(x=>x.id===s.id);if(!b)return false;const o=makeBuiltin(b);return wordsToText(o.words)===wordsToText(s.words)&&gapsToText(o.gaps)===gapsToText(s.gaps)&&o.name===s.name}
+let qrLoading=null;
+async function drawQR(text,el){
+  try{
+    if(!window.qrcode){qrLoading=qrLoading||new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});await qrLoading}
+    const q=qrcode(0,'L');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:3,scalable:true});
+    el.insertAdjacentHTML('afterend','<p class="help center">Dziecko może zeskanować ten kod aparatem telefonu 📱</p>');
+  }catch(e){el.innerHTML=''}
+}
+async function applyKidLink(code){
+  const o=await unpackObj(code);if(!o||!o.p||!o.p.id)throw new Error('bad');
+  let p=DB.profiles.find(x=>x.id===o.p.id);
+  const data={name:o.p.n,age:o.p.a,avatar:o.p.v};
+  if(p)Object.assign(p,data);else{p={id:o.p.id,...data};DB.profiles.push(p)}
+  DB.deleted=DB.deleted.filter(id=>!(o.b||[]).includes(id));ensureBuiltins();
+  (o.b||[]).forEach(id=>{const s=getSet(id),b=BUILTIN.find(x=>x.id===id);if(s&&b)Object.assign(s,makeBuiltin(b))});
+  (o.c||[]).forEach(c=>{const s={id:c.id,name:c.n,unit:c.u||'',icon:c.i||'📘',words:parseWords(c.w).words,gaps:parseGaps(c.g).gaps,rule:c.r||'',ruleHTML:c.h?'@grammar':''};const ex=getSet(c.id);ex?Object.assign(ex,s):DB.sets.push(s)});
+  p.only=[...(o.b||[]),...(o.c||[]).map(c=>c.id)];
+  DB.cur=p.id;DB.kid=p.id;save();
+  return p;
+}
+async function shareResult(){
+  const r=R,p=P();
+  const lines=[`${p?p.avatar+' '+p.name:'Uczeń'} — ${r.title}`,`Wynik: ${r.correct}/${r.total} (${r.pct}%) ${starsFor(r.pct)}`,`Data: ${new Date().toLocaleString('pl-PL')}`];
+  if(r.mistakes.length)lines.push('Błędy: '+r.mistakes.map(m=>m.q.type==='gap'?m.q.a:m.q.w.en).join(', '));
+  const text=lines.join('\n');
+  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
+  copyText(text);
+}
+
 /* ================= akcje ================= */
 const A={
   go:a=>go(a),
   closeModal,
   copy:a=>copyText(a),
   chip:(a,el)=>{el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');sfx.tap()},
-  addProfile:()=>profileForm(null),
-  editProfile:()=>profileForm(P()),
+  addProfile:()=>{PF_TEACHER=false;profileForm(null)},
+  editProfile:()=>{PF_TEACHER=false;profileForm(P())},
   saveProfile:a=>{
     const name=$('#pf-name').value.trim();if(!name)return toast('Napisz swoje imię 🙂');
     const data={name,age:+($('#pf-age .chip.on')?.dataset.arg||11),avatar:$('#pf-av .chip.on')?.dataset.arg||'🦄'};
-    if(a){Object.assign(DB.profiles.find(p=>p.id===a),data)}else{const p={id:'p'+uid(),...data};DB.profiles.push(p);DB.cur=p.id}
-    save();closeModal();go('home');
+    if(a){Object.assign(DB.profiles.find(p=>p.id===a),data)}else{const p={id:'p'+uid(),...data};DB.profiles.push(p);if(!PF_TEACHER)DB.cur=p.id}
+    save();closeModal();
+    if(PF_TEACHER){PF_TEACHER=false;TTAB='results';go('teacher')}else go('home');
   },
+  teacherAddKid:()=>{PF_TEACHER=true;profileForm(null)},
+  editKid:a=>{PF_TEACHER=true;profileForm(DB.profiles.find(p=>p.id===a))},
+  kidLink:a=>kidLinkDlg(a),
+  makeKidLink:a=>makeKidLink(a),
+  shareLink:async a=>{try{await navigator.share({title:'Słówkowo',text:'Twój link do nauki słówek 🦉',url:a})}catch(e){}},
+  shareResult:()=>shareResult(),
   pickProfile:a=>{DB.cur=a;save();sfx.tap();go('home')},
   openSet:a=>{Q=null;go('set',a)},
   unitTest:a=>startUnitTest(a),
@@ -1054,11 +1195,23 @@ document.addEventListener('keydown',e=>{
   if(VIEW.name==='cards'&&L&&!L.done){if(e.key===' '){e.preventDefault();A.flip()}if(e.key==='ArrowRight')A.cardKnow();if(e.key==='ArrowLeft')A.cardAgain()}
 });
 
+window.addEventListener('hashchange',()=>{if(/uczen=|nauczyciel|import=/.test(location.hash))location.reload()});
 /* ================= start ================= */
 VIEW={name:P()?'home':'profiles'};
 render();
-(function checkHashImport(){
-  const m=location.hash.match(/import=([A-Za-z0-9_\-]+)/);if(!m)return;
+(async function checkHash(){
+  const h=location.hash;
+  // osobisty link ucznia: #uczen=...  (zostawiamy go w adresie, żeby zakładka / ikonka na ekranie działały zawsze)
+  const k=h.match(/uczen=([A-Za-z0-9_\-]+)/);
+  if(k){
+    if(DB.lastKid!==k[1]){
+      try{const p=await applyKidLink(k[1]);DB.lastKid=k[1];save();VIEW={name:'home'};render();toast(`Cześć, ${p.name}! 👋`)}
+      catch(e){toast('Ten link jest uszkodzony 😕 Poproś nauczyciela o nowy.')}
+    }else{const id=DB.kid;if(DB.profiles.find(p=>p.id===id)){DB.cur=id;save();VIEW={name:'home'};render()}}
+    return;
+  }
+  if(/nauczyciel/.test(h)){history.replaceState(null,'',location.pathname+location.search);DB.kid=null;save();render();teacherGate();return}
+  const m=h.match(/import=([A-Za-z0-9_\-]+)/);if(!m)return;
   history.replaceState(null,'',location.pathname+location.search);
   try{offerImport(decodeSet(m[1]))}catch(e){toast('Link do zestawu jest uszkodzony 😕')}
 })();
