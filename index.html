@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc93c">
+<title>Słówkowo — uczymy się angielskich słówek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2b2540; --paper:#fff8e7; --muted:#6d6585;
+  --sun:#ffc93c; --coral:#ff7b7b; --mint:#4fd6b9; --sky:#6aa8ff; --grape:#b48cff; --leaf:#8fdc6a; --pink:#ff9fd0;
+  --good:#2fb67c; --bad:#e8505b;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:Nunito,"Trebuchet MS",system-ui,sans-serif; color:var(--ink); font-weight:700;
+  background:var(--paper);
+  background-image:radial-gradient(#f1dfb4 1.6px,transparent 1.7px);
+  background-size:24px 24px; min-height:100vh; -webkit-tap-highlight-color:transparent;
+}
+#app{max-width:880px;margin:0 auto;padding:16px 16px 80px}
+h1,h2,h3{font-weight:900;margin:0}
+h2{font-size:24px}
+p{margin:0}
+.center{text-align:center}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.row.center{justify-content:center}
+.row.end{justify-content:flex-end}
+
+/* buttons */
+.btn{
+  font:inherit;font-weight:900;font-size:18px;line-height:1.1;
+  border:3px solid var(--ink);border-radius:16px;padding:13px 20px;
+  background:var(--sun);color:var(--ink);box-shadow:0 5px 0 var(--ink);
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .08s,box-shadow .08s,filter .15s;user-select:none;
+}
+.btn:hover{filter:brightness(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:0 5px 0 var(--ink)}
+.btn.coral{background:var(--coral)} .btn.mint{background:var(--mint)} .btn.sky{background:var(--sky)}
+.btn.grape{background:var(--grape)} .btn.leaf{background:var(--leaf)} .btn.pink{background:var(--pink)}
+.btn.ghost{background:#fff}
+.btn.small{font-size:15px;padding:8px 13px;border-radius:13px;box-shadow:0 4px 0 var(--ink)}
+.btn.small:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.round{width:64px;height:64px;padding:0;border-radius:50%;font-size:28px}
+.btn.back{width:50px;height:50px;padding:0;font-size:22px;flex:none}
+.btn.huge{font-size:24px;padding:18px 28px}
+
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:5px 12px;font-weight:900;white-space:nowrap}
+.pill.big{font-size:18px;background:var(--sun)}
+
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.topbar h1{font-size:22px;line-height:1.15}
+
+/* hero */
+.hero{display:flex;justify-content:center;margin:18px 0 26px}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-mark{font-size:64px;display:inline-block;animation:bob 2.6s ease-in-out infinite}
+.logo-text{font-size:48px;letter-spacing:-1px;line-height:1}
+.logo-text span{color:#f08a24}
+.tag{color:var(--muted);font-size:17px;margin-top:4px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+
+/* profiles */
+.profiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;margin-top:18px}
+.profile{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font:inherit;font-size:20px;color:var(--ink);transition:transform .12s}
+.profile:hover{transform:translateY(-3px) rotate(-1deg)}
+.profile .av{font-size:64px;line-height:1}
+.profile.add{background:#fffdf5;border-style:dashed}
+.foot{display:flex;justify-content:center;margin-top:40px}
+.av.sm{font-size:30px}
+.me{display:flex;align-items:center;gap:8px;background:none;border:none;font:inherit;font-size:20px;font-weight:900;color:var(--ink);cursor:pointer;padding:0}
+
+/* mascot */
+.mascot{display:flex;align-items:flex-end;gap:10px;margin:6px 0 20px}
+.mascot .owl{font-size:52px;line-height:1;flex:none}
+.bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:12px 16px;font-size:18px;font-weight:800}
+.bubble:before{content:"";position:absolute;left:-12px;bottom:14px;border:9px solid transparent;border-right-color:var(--ink)}
+.bubble:after{content:"";position:absolute;left:-7px;bottom:16px;border:7px solid transparent;border-right-color:#fff}
+
+/* units & sets */
+.unit{margin-bottom:28px}
+.unit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.setcard{text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;padding-top:24px;transition:transform .12s}
+.setcard:hover{transform:translateY(-3px)}
+.setcard:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:var(--c,var(--sun));border-bottom:3px solid var(--ink)}
+.set-ic{font-size:40px;line-height:1}
+.set-name{font-size:19px;font-weight:900;line-height:1.2}
+.set-meta{color:var(--muted);font-size:15px}
+.set-badges{display:flex;gap:6px;flex-wrap:wrap;min-height:26px}
+.b{font-style:normal;font-size:13px;font-weight:900;background:#fff6d6;border:2px solid var(--ink);border-radius:999px;padding:2px 8px}
+.b.ok{background:#d8f8e9}
+.bar{display:block;height:12px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--leaf);border-right:3px solid var(--ink);transition:width .4s}
+.bar i[style*="width:0%"]{border-right:none}
+.bar.big{height:20px}
+
+/* set page */
+.steps{display:flex;flex-direction:column;gap:18px}
+.step{display:flex;gap:16px;align-items:flex-start}
+.step-num{flex:none;width:52px;height:52px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-size:24px;font-weight:900;background:var(--sun);box-shadow:0 4px 0 var(--ink)}
+.step-num.done{background:var(--leaf)}
+.step-num.lock{background:#e9e4f4}
+.step .card{flex:1}
+.step h3{font-size:21px;margin-bottom:4px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.game{flex-direction:column;font-size:16px;padding:14px 10px;text-align:center;gap:4px;min-height:104px}
+.game .gi{font-size:32px}
+.game small{font-weight:800;font-size:12px;opacity:.75}
+.wordlist{width:100%;border-collapse:collapse;margin-top:10px}
+.wordlist td{padding:8px 6px;border-bottom:2px dashed #eadfc4;vertical-align:middle}
+.wordlist .wp{font-size:26px;width:52px;text-align:center}
+.wordlist .wp .prep svg{width:50px;height:40px}
+.wordlist .we{font-size:18px;font-weight:900}
+.spk{background:none;border:none;font-size:22px;cursor:pointer;padding:4px}
+
+/* flip card */
+.progress{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.progress .bar{flex:1}
+.flip{perspective:1200px;cursor:pointer;margin:0 auto;max-width:520px;height:340px}
+.flip-in{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+.face.back{transform:rotateY(180deg);background:#f3fff9}
+.pic{font-size:64px;line-height:1}
+.pic.xl{font-size:96px}
+.pic.prep svg{width:120px;height:96px}
+.pic.xl.prep svg{width:170px;height:136px}
+.en-big{font-size:44px;font-weight:900;line-height:1.1;word-break:break-word}
+.en-small{font-size:22px;font-weight:900;color:var(--muted)}
+.tr-big{font-size:34px;font-weight:900;line-height:1.15}
+.hint{color:var(--muted);font-size:15px}
+
+/* quiz */
+.qbox{text-align:center;margin-bottom:18px;padding:24px 16px}
+.qbox .en-big{font-size:40px}
+.qtitle{font-size:16px;color:var(--muted);margin-bottom:10px;font-weight:900;text-transform:uppercase;letter-spacing:.5px}
+.sentence{font-size:28px;font-weight:900;line-height:1.35}
+.blank{display:inline-block;min-width:90px;border-bottom:4px solid var(--ink);margin:0 4px;color:var(--good)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opt{position:relative;font-size:20px;min-height:76px;padding:12px;background:#fff;text-align:center}
+.opt .key{position:absolute;top:6px;left:9px;font-size:12px;opacity:.4}
+.opt:disabled{opacity:1;cursor:default}
+.opt.right{background:#bff3d9;animation:pop .35s}
+.opt.wrong{background:#ffc9cc;animation:shake .4s}
+.opt.dim{opacity:.5}
+@keyframes pop{50%{transform:scale(1.06)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.speaker-big{width:120px;height:120px;font-size:56px;border-radius:50%}
+.inp{font:inherit;font-weight:800;font-size:20px;width:100%;padding:14px 16px;border:3px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);outline:none}
+.inp:focus{box-shadow:0 0 0 4px #ffe08a}
+.type-in{font-size:30px;text-align:center;letter-spacing:1px;max-width:480px}
+.type-in.ok{background:#bff3d9}.type-in.no{background:#ffc9cc}
+textarea.inp{font-size:16px;line-height:1.5;min-height:180px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-weight:600}
+.slots{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:10px 0 18px}
+.slot{width:44px;height:54px;border:3px solid var(--ink);border-radius:12px;background:#fff;display:grid;place-items:center;font-size:28px;font-weight:900}
+.slot.space{border:none;background:none;width:18px}
+.slot.filled{background:#fff3c4}
+.tiles{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.tile{width:54px;height:58px;padding:0;font-size:28px;background:var(--sky)}
+.tile.used{visibility:hidden}
+.feedback{position:sticky;bottom:12px;margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);font-size:20px;font-weight:900;animation:up .25s}
+.feedback.good{background:#c8f7df}.feedback.bad{background:#ffd5d8}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+
+/* pairs */
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pairs .col{display:flex;flex-direction:column;gap:12px}
+.pcard{background:#fff;font-size:18px;min-height:66px}
+.pcard.sel{background:var(--sun);transform:translateY(-2px)}
+.pcard.done{visibility:hidden}
+.pcard.wrong{background:#ffc9cc;animation:shake .4s}
+
+/* results */
+.result{text-align:center;padding:30px 20px}
+.result .big-stars{font-size:56px;letter-spacing:6px;margin:8px 0}
+.result .score{font-size:44px;font-weight:900}
+.mist{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:2px dashed #eadfc4;text-align:left}
+.mist b{color:var(--good)}
+.mist s{color:var(--bad)}
+
+/* rule */
+.rule h3{margin:18px 0 8px;font-size:20px}
+.gtable{width:100%;border-collapse:separate;border-spacing:0 8px}
+.gtable td{background:#fff8e1;padding:10px 12px;font-size:17px}
+.gtable td:first-child{border-radius:12px 0 0 12px;width:38%}
+.gtable td:last-child{border-radius:0 12px 12px 0}
+.gtable b,.rule .hl{color:#d9480f}
+.look{background:#fff;border:3px solid var(--leaf);border-radius:16px;padding:12px 16px;margin-top:12px;font-size:17px;line-height:1.7}
+.preps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.prepcard{text-align:center;background:#eef6ff;border-radius:16px;padding:10px 6px}
+.prepcard svg{width:100%;max-width:110px;height:auto}
+.prepcard b{display:block;font-size:18px}
+.prepcard span{font-size:14px;color:var(--muted)}
+
+/* teacher */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{background:#fff}
+.tab.on{background:var(--grape)}
+.tlist{display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px}
+.trow .ic{font-size:30px}
+.trow .nm{flex:1;min-width:160px}
+.trow .nm b{display:block;font-size:17px}
+.trow .nm span{color:var(--muted);font-size:14px}
+.lbl{display:block;font-size:15px;font-weight:900;margin:16px 0 6px}
+.help{font-size:14px;color:var(--muted);font-weight:700;margin-top:6px;line-height:1.5}
+.help code{background:#fff3c4;padding:1px 5px;border-radius:6px;color:var(--ink)}
+.status{font-size:14px;font-weight:900;margin-top:6px}
+.status.warn{color:var(--bad)}
+.restable{width:100%;border-collapse:collapse;font-size:15px}
+.restable th,.restable td{padding:8px 6px;border-bottom:2px solid #f0e6cc;text-align:left}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:2px dashed #eadfc4;cursor:pointer}
+.toggle input{width:26px;height:26px;accent-color:#2fb67c}
+.ocrbox{border:3px dashed var(--ink);border-radius:18px;padding:18px;text-align:center;background:#fffdf5}
+.ocrprog{height:14px;margin-top:10px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+select.inp{width:auto;font-size:16px;padding:8px 12px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(43,37,64,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:50;animation:fade .2s}
+.overlay .card{width:100%;max-width:560px;margin:auto 0}
+@keyframes fade{from{opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:900;font-size:17px;border:3px solid var(--ink);border-radius:14px;background:#fff;padding:8px 13px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--sun);box-shadow:0 3px 0 var(--ink)}
+.av-chips .chip{font-size:28px;padding:4px 8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:900;z-index:80;transition:transform .3s;max-width:90vw;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:70;display:none}
+
+@media (max-width:560px){
+  #app{padding:12px 12px 80px}
+  .logo-text{font-size:38px}.logo-mark{font-size:50px}
+  .en-big,.qbox .en-big{font-size:32px}.tr-big{font-size:26px}
+  .flip{height:300px}
+  .opt{font-size:17px;min-height:66px}
+  .sentence{font-size:22px}
+  .step-num{width:40px;height:40px;font-size:19px}
+  .step{gap:10px}
+  .twocol{grid-template-columns:1fr}
+  .slot{width:36px;height:46px;font-size:22px}
+  .tile{width:46px;height:50px;font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti"></canvas>
+<noscript>Włącz JavaScript, żeby grać w Słówkowo.</noscript>
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[rnd(a.length)];
+const uid=()=>Math.random().toString(36).slice(2,9);
+function plural(n,f){const a=n%10,b=n%100;return n+' '+(n===1?f[0]:a>=2&&a<=4&&(b<10||b>=20)?f[1]:f[2])}
+const W_FORMS=['słówko','słówka','słówek'], S_FORMS=['zdanie','zdania','zdań'];
+const AVATARS=['🦄','🐱','🐶','🦊','🐼','🐸','🐯','🐰','🐨','🐵','🦁','🐙','🐲','🦖'];
+const PRAISE=['Super! 🌟','Brawo!','Tak trzymaj!','Great job!','Bingo! 🎯','Wow! 🤩','Świetnie!','Perfect! 💯'];
+const OOPS=['Nic nie szkodzi, następnym razem się uda 💪','Prawie!','Zapamiętaj i lecimy dalej 🙂'];
+const COLORS=['#ffc93c','#4fd6b9','#6aa8ff','#ff7b7b','#b48cff','#8fdc6a','#ff9fd0'];
+const fmtDate=d=>new Date(d).toLocaleDateString('pl-PL');
+
+/* ================= wbudowany Unit 3 ================= */
+const BUILTIN=[
+{id:'u3-1a',unit:'Unit 3',icon:'🏠',name:'3.1 · Części domu',words:`
+bathroom | łazienka | 🚿
+bedroom | sypialnia | 😴
+door | drzwi | 🚪
+floor | podłoga | 🟫
+garage | garaż | 🚗
+garden | ogród | 🌷
+kitchen | kuchnia | 🍳
+living room | pokój dzienny, salon | 🏠
+wall | ściana | 🧱
+window | okno | 🪟`},
+{id:'u3-1b',unit:'Unit 3',icon:'🛋️',name:'3.1 · Wewnątrz domu',words:`
+armchair | fotel | 💺
+bath | wanna | 🛁
+bed | łóżko | 🛏️
+chair | krzesło | 🪑
+desk | biurko | ✏️
+fridge | lodówka | 🧊
+sofa | sofa, kanapa | 🛋️
+table | stół | 🍽️
+wardrobe | szafa | 👗
+household | gospodarstwo domowe | 🏘️
+inside | wewnątrz | 📥
+nothing | nic | 🚫
+object | przedmiot | 🔷
+part | część | 🧩
+place | miejsce | 📍`},
+{id:'u3-2a',unit:'Unit 3',icon:'📦',name:'3.2 · Przyimki miejsca',words:`
+behind | za | prep:behind
+in | w | prep:in
+in front of | przed | prep:front
+next to | obok | prep:next
+on | na | prep:on
+under | pod | prep:under
+Right there! | Dokładnie tam! | 👉
+There it is! | Tu jest! | 👀
+Wait! | Poczekaj! | ✋
+Yuk! | Fuj! | 🤢`},
+{id:'u3-2b',unit:'Unit 3',icon:'🥛',name:'3.2 · Słówka z lekcji',words:`
+board | tablica | 🧑‍🏫
+book | książka | 📕
+boy | chłopiec | 👦
+carton | karton, pudełko | 📦
+girl | dziewczynka | 👧
+kitchen table | stół kuchenny | 🥣
+milk | mleko | 🥛
+orange juice | sok pomarańczowy | 🧃
+phone | telefon | 📱
+sweets | słodycze | 🍬
+wrong | zły, niepoprawny | ❌`},
+{id:'u3-3',unit:'Unit 3',icon:'🧁',name:'3.3 · Słówka z lekcji',words:`
+bad | zły | 👎
+be sorry | być (komuś) przykro | 😔
+cupcake | babeczka, ciastko | 🧁
+Help! | Pomocy! | 🆘
+naughty | niegrzeczny | 😈
+only | tylko | ☝️
+parrot | papuga | 🦜
+silly | niemądry, głupi | 🤪
+street | ulica | 🛣️
+tree | drzewo | 🌳`},
+{id:'u3-4',unit:'Unit 3',icon:'👋',name:'3.4 · Przyjmowanie gości',words:`
+Hello. Please, come in. | Cześć! Proszę, wejdź. | 👋
+Thank you. | Dziękuję. | 🙏
+Would you like a ...? | Czy miałbyś/miałabyś ochotę na...? | 🍪
+Yes, please. / No, thank you. | Tak, poproszę. / Nie, dziękuję. | 👍
+Where's the ..., please? | Gdzie jest...? | ❓
+It's upstairs. / It's downstairs. | Na górze. / Na dole. | ↕️
+It's next to the ... | To jest obok... | ↔️
+Let me show you. | Pozwól, że ci pokażę. | 🙋
+apple | jabłko | 🍎
+come in | wejść | 🚶
+ice cream | lody | 🍦
+ketchup | keczup | 🍅
+No problem. | Nie ma problemu. | 👌
+sandwich | kanapka | 🥪
+show | pokazać | 👉
+yummy | smaczne | 😋`},
+{id:'u3-5',unit:'Unit 3',icon:'🛹',name:'3.5 · Przedmioty w domu',words:`
+carpet | dywan | 🟥
+cushion | poduszka ozdobna | 🟪
+lamp | lampa | 💡
+plant | roślina doniczkowa | 🪴
+poster | plakat | 🖼️
+television (TV) | telewizor | 📺
+classroom | klasa | 🏫
+competition | konkurs | 🏆
+dream | sen | 💭
+dream house | wymarzony dom | 🏰
+normally | normalnie | 🔁
+perfect | perfekcyjny | 💯
+person | osoba | 🧍
+practice room | pomieszczenie do treningu | 🥁
+really | naprawdę | ‼️
+skateboard | jeździć na deskorolce, deskorolka | 🛹
+skateboarder | deskorolkarz | 🤸
+train | trenować | 🏋️
+typical | typowy | 📋`},
+{id:'u3-g',unit:'Unit 3',icon:'🧠',name:'Gramatyka: there is / there are',ruleHTML:'@grammar',words:'',gaps:`
+___ a phone on the sofa. | There is | There are
+___ two DVDs behind the sofa. | There are | There is
+___ some sweets under the sofa. | There are | There is
+___ a rat under the sofa. | There is | There are
+___ two rats under the table. | There are | There is
+___ a fridge. | There is | There are
+___ four chairs. | There are | There is
+___ a bed. | There is | There are
+___ three phones. | There are | There is
+___ two windows. | There are | There is
+___ a blue car. | There isn't | There aren't
+___ any people. | There aren't | There isn't
+___ any cats in the story. | There aren't | There isn't
+___ a bike in Granny's garage. | There isn't | There aren't
+___ any dogs in Granny's garden. | There aren't | There isn't
+___ a desk in the living room. | There isn't | There aren't
+There isn't ___ tree. | a | any
+There aren't ___ trees. | any | a
+___ a blue car? | Is there | Are there
+___ any people? | Are there | Is there
+___ any cupcakes? | Are there | Is there
+___ a small house next to the big house? | Is there | Are there
+___ a dog under the tree? | Is there | Are there
+___ any chairs in the garden? | Are there | Is there
+Are there any chairs? — Yes, ___. | there are | there is | there aren't
+Is there a blue car? — No, ___. | there isn't | there aren't | there is
+Is there a rat under the sofa? — Yes, ___. | there is | there are | there isn't
+Are there any people? — No, ___. | there aren't | there isn't | there are
+@prep:on The ball is ___ the box. | on | in | under
+@prep:in The ball is ___ the box. | in | on | behind
+@prep:under The ball is ___ the box. | under | on | next to
+@prep:behind The ball is ___ the box. | behind | in front of | in
+@prep:front The ball is ___ the box. | in front of | behind | under
+@prep:next The ball is ___ the box. | next to | on | in front of`}
+];
+
+const PREPS=[['on','on','na'],['in','in','w'],['under','under','pod'],['behind','behind','za'],['front','in front of','przed'],['next','next to','obok']];
+function grammarRuleHTML(){
+  return `<div class="rule">
+  <p class="muted">💡 Zapamiętaj: <b class="hl">jedna</b> rzecz — <b class="hl">is</b> 🍎, <b class="hl">dużo</b> rzeczy — <b class="hl">are</b> 🍎🍎🍎</p>
+  <h3>✅ Zdania twierdzące: „jest”, „są”</h3>
+  <table class="gtable"><tr><td><b>There is</b> (There's) + jedna rzecz</td><td>There's a phone on the sofa.</td></tr>
+  <tr><td><b>There are</b> + dużo rzeczy</td><td>There are two DVDs behind the sofa.<br>There are some sweets under the sofa.</td></tr></table>
+  <h3>❌ Przeczenia: „nie ma”</h3>
+  <table class="gtable"><tr><td><b>There isn't</b> + jedna rzecz</td><td>There isn't a blue car.</td></tr>
+  <tr><td><b>There aren't</b> + dużo rzeczy</td><td>There aren't any people.</td></tr></table>
+  <h3>❓ Pytania: „czy jest?”, „czy są?”</h3>
+  <table class="gtable"><tr><td><b>Is there</b> …?</td><td>Is there a blue car?<br>Yes, there is. / No, there isn't.</td></tr>
+  <tr><td><b>Are there</b> any …?</td><td>Are there any people?<br>Yes, there are. / No, there aren't.</td></tr></table>
+  <div class="look"><b>LOOK!</b> There isn't <b class="hl">a</b> tree. · There aren't <b class="hl">any</b> trees.<br>Is there <b class="hl">a</b> tree? · Are there <b class="hl">any</b> trees?</div>
+  <h3>📦 Gdzie jest piłka? Prepositions of place</h3>
+  <div class="preps">${PREPS.map(p=>`<div class="prepcard">${prepSVG(p[0])}<b>${p[1]}</b><span>${p[2]}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+/* ================= parsowanie ================= */
+const LETTERS=/[A-Za-zÀ-žЀ-ӿ]/;
+const isPic=s=>/^prep:/.test(s)||(!LETTERS.test(s)&&s.length<=12);
+const SEP=/\s*\|\s*|\t+|\s+[=–—-]\s+/;
+function parseWords(text){
+  const words=[],bad=[];
+  String(text||'').split('\n').forEach((line,i)=>{
+    const l=line.trim(); if(!l||l.startsWith('#'))return;
+    const parts=l.split(SEP).map(s=>s.trim()).filter(Boolean);
+    let pic=''; if(parts.length>2&&isPic(parts[parts.length-1]))pic=parts.pop();
+    if(parts.length<2){bad.push(i+1);return}
+    words.push({en:parts[0],pl:parts.slice(1).join(', '),pic});
+  });
+  return {words,bad};
+}
+function parseGaps(text){
+  const gaps=[],bad=[];
+  String(text||'').split('\n').forEach((line,i)=>{
+    let l=line.trim(); if(!l||l.startsWith('#'))return;
+    let pic=''; const m=l.match(/^@(\S+)\s+/); if(m){pic=m[1];l=l.slice(m[0].length)}
+    const parts=l.split(/\s*\|\s*/).map(s=>s.trim()).filter(Boolean);
+    if(parts.length<3||!/_{2,}/.test(parts[0])){bad.push(i+1);return}
+    gaps.push({s:parts[0].replace(/_{2,}/,'___'),a:parts[1],opts:parts.slice(2),pic});
+  });
+  return {gaps,bad};
+}
+const wordsToText=ws=>ws.map(w=>[w.en,w.pl,w.pic].filter(Boolean).join(' | ')).join('\n');
+const gapsToText=gs=>gs.map(g=>(g.pic?'@'+g.pic+' ':'')+[g.s,g.a,...g.opts].join(' | ')).join('\n');
+
+/* ================= pamięć ================= */
+const LS='slowkowo_v1';
+function defaultDB(){return {v:1,profiles:[],sets:[],progress:{},settings:{testLock:true,testCount:15,pin:'',sound:true},deleted:[],cur:null}}
+let DB=null; try{DB=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!DB||!DB.sets)DB=defaultDB();
+DB.settings={...defaultDB().settings,...DB.settings};
+function makeBuiltin(b){return {id:b.id,unit:b.unit,icon:b.icon,name:b.name,words:parseWords(b.words).words,gaps:parseGaps(b.gaps||'').gaps,rule:'',ruleHTML:b.ruleHTML||'',builtin:true}}
+function ensureBuiltins(){BUILTIN.forEach((b,i)=>{if(!DB.sets.find(s=>s.id===b.id)&&!DB.deleted.includes(b.id))DB.sets.splice(Math.min(i,DB.sets.length),0,makeBuiltin(b))})}
+ensureBuiltins();
+let saveWarned=false;
+function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){if(!saveWarned){saveWarned=true;toast('⚠️ Przeglądarka nie pozwala zapisać postępów')}}}
+save();
+const P=()=>DB.profiles.find(p=>p.id===DB.cur);
+const prog=(pid=DB.cur)=>DB.progress[pid]||(DB.progress[pid]={stars:0,sets:{},stats:{},units:{}});
+const sp=(setId,pid)=>{const p=prog(pid);return p.sets[setId]||(p.sets[setId]={cards:false,rule:false,learned:{},games:{},best:null,history:[]})};
+const getSet=id=>DB.sets.find(s=>s.id===id);
+const isEasy=()=>(P()?.age||11)<10;
+const nOpts=()=>isEasy()?3:4;
+function setLearned(s,pid){const st=sp(s.id,pid);return s.words.length?st.cards:(st.rule||!s.rule&&!s.ruleHTML)}
+function addStars(n){prog().stars+=n;save()}
+const trHTML=w=>esc(w.pl);
+
+/* obrazki */
+function prepSVG(k){
+  const st='stroke="#2b2540" stroke-width="3" stroke-linejoin="round"';
+  const box=(op=1,mid='')=>`<polygon points="34,40 48,28 92,28 78,40" fill="#a9d4ff" ${st}/><polygon points="78,40 92,28 92,72 78,84" fill="#5d9cf5" ${st}/>${mid}<rect x="34" y="40" width="44" height="44" fill="#86bbff" fill-opacity="${op}" ${st}/>`;
+  const ball=(x,y,r=11)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ff7a45" ${st}/><circle cx="${x-r/3}" cy="${y-r/3}" r="${r/4}" fill="#fff" opacity=".75"/>`;
+  let g='';
+  switch(k){
+    case 'on':g=box()+ball(62,21);break;
+    case 'in':g=box(.4,ball(56,64));break;
+    case 'under':g=`<g transform="translate(0,-16)">${box()}</g>`+ball(58,86);break;
+    case 'behind':g=ball(72,25)+box();break;
+    case 'front':g=box()+ball(50,80,13);break;
+    case 'next':g=box()+ball(108,73);break;
+  }
+  return `<svg viewBox="0 0 124 100" role="img" aria-label="${k}">${g}</svg>`;
+}
+function picHTML(pic,cls='pic'){if(!pic)return '';if(pic.startsWith('prep:'))return `<div class="${cls} prep">${prepSVG(pic.slice(5))}</div>`;return `<div class="${cls}">${esc(pic)}</div>`}
+
+/* ================= dźwięk ================= */
+let VOICE=null;
+function pickVoice(){const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(text){
+  if(!('speechSynthesis' in window)||!text)return;
+  speechSynthesis.cancel();
+  const t=String(text).replace(/\.\.\.|…|_{2,}/g,' ').replace(/\s+/g,' ');
+  const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.lang:'en-GB';if(VOICE)u.voice=VOICE;u.rate=.85;
+  speechSynthesis.speak(u);
+}
+let AC=null;
+function tone(fs,d=.12){
+  if(!DB.settings.sound)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+    fs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t+i*d);g.gain.exponentialRampToValueAtTime(.22,t+i*d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*d+d);
+      o.connect(g).connect(AC.destination);o.start(t+i*d);o.stop(t+i*d+d+.03)})}catch(e){}
+}
+const sfx={ok:()=>tone([660,880]),bad:()=>tone([280,200],.16),win:()=>tone([523,659,784,1046],.13),tap:()=>tone([520],.05)};
+
+/* ================= ui ================= */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+function modal(html){closeModal();const o=document.createElement('div');o.className='overlay';o.id='overlay';o.innerHTML=`<div class="card" role="dialog" aria-modal="true">${html}</div>`;
+  o.addEventListener('click',e=>{if(e.target===o)closeModal()});document.body.appendChild(o);const f=o.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),50)}
+function closeModal(){$('#overlay')?.remove()}
+function mascot(text,owl='🦉'){return `<div class="mascot"><span class="owl">${owl}</span><div class="bubble">${text}</div></div>`}
+function topbar(title,act,arg){return `<div class="topbar"><button class="btn ghost back" data-act="${act}" data-arg="${esc(arg||'')}" aria-label="Wstecz">←</button><h1>${title}</h1></div>`}
+function starsFor(pct){return pct>=90?'⭐⭐⭐':pct>=70?'⭐⭐':pct>=50?'⭐':'💪'}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('#confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;c.style.display='block';
+  const ps=Array.from({length:150},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:4+Math.random()*5,c:pick(COLORS),a:Math.random()*6,va:(Math.random()-.5)*.3}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});
+    if(++t<240)requestAnimationFrame(f);else{x.clearRect(0,0,c.width,c.height);c.style.display='none'}})();
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Skopiowano ✅')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Skopiowano ✅')}catch(_){toast('Skopiuj ręcznie')}a.remove()}}
+
+/* ================= router ================= */
+let VIEW={name:'profiles',arg:null};
+function go(name,arg){VIEW={name,arg};render();window.scrollTo(0,0)}
+function render(){
+  if(!P()&&!['profiles','teacher','edit'].includes(VIEW.name))VIEW={name:'profiles'};
+  const V={profiles:vProfiles,home:vHome,set:vSet,cards:vCards,quiz:vQuiz,pairs:vPairs,result:vResult,rule:vRule,teacher:vTeacher,edit:vEdit}[VIEW.name]||vProfiles;
+  $('#app').innerHTML=V(VIEW.arg);
+  afterRender();
+}
+let afterHooks=[];
+function afterRender(){const h=afterHooks;afterHooks=[];h.forEach(f=>f())}
+
+/* ================= profile i start ================= */
+function vProfiles(){
+  return `<header class="hero"><div class="logo"><span class="logo-mark">🦉</span><div><h1 class="logo-text">Słówk<span>owo</span></h1><p class="tag">Uczymy się angielskich słówek przez zabawę</p></div></div></header>
+  <h2 class="center">Kto się dziś uczy?</h2>
+  <div class="profiles">
+    ${DB.profiles.map(p=>`<button class="profile card" data-act="pickProfile" data-arg="${p.id}"><span class="av">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span class="pill">⭐ ${prog(p.id).stars}</span></button>`).join('')}
+    <button class="profile card add" data-act="addProfile"><span class="av">➕</span><b>Dodaj ucznia</b></button>
+  </div>
+  <div class="foot"><button class="btn ghost small" data-act="teacher">🔒 Panel nauczyciela</button></div>`;
+}
+function profileForm(p){
+  const isNew=!p;p=p||{name:'',age:11,avatar:pick(AVATARS)};
+  modal(`<h2>${isNew?'Nowy uczeń 🎉':'Mój profil'}</h2>
+  <label class="lbl" for="pf-name">Jak masz na imię?</label><input id="pf-name" class="inp" maxlength="20" value="${esc(p.name)}" placeholder="Imię" autocomplete="off">
+  <label class="lbl">Ile masz lat?</label><div class="chips" id="pf-age">${[6,7,8,9,10,11,12,13,14].map(a=>`<button class="chip ${a==p.age?'on':''}" data-act="chip" data-arg="${a}">${a}</button>`).join('')}</div>
+  <p class="help">Poniżej 10 lat — łatwiejszy tryb: mniej odpowiedzi do wyboru, a słówka układa się z literek zamiast je pisać.</p>
+  <label class="lbl">Wybierz bohatera</label><div class="chips av-chips" id="pf-av">${AVATARS.map(a=>`<button class="chip ${a===p.avatar?'on':''}" data-act="chip" data-arg="${a}">${a}</button>`).join('')}</div>
+  <div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn mint" data-act="saveProfile" data-arg="${isNew?'':p.id}">Gotowe ✅</button></div>`);
+}
+function groupUnits(){const m=new Map();DB.sets.forEach(s=>{const u=s.unit||'Moje zestawy';if(!m.has(u))m.set(u,[]);m.get(u).push(s)});return [...m]}
+function setCard(s,i){
+  const st=sp(s.id),total=s.words.length,learned=s.words.filter(w=>st.learned[w.en]).length;
+  const pct=total?learned/total:(st.rule?1:0);
+  const meta=[total?plural(total,W_FORMS):'',s.gaps.length?plural(s.gaps.length,S_FORMS):''].filter(Boolean).join(' · ');
+  return `<button class="setcard card" style="--c:${COLORS[i%COLORS.length]}" data-act="openSet" data-arg="${s.id}">
+    <span class="set-ic">${esc(s.icon||'📘')}</span><span class="set-name">${esc(s.name)}</span><span class="set-meta">${meta}</span>
+    <span class="bar"><i style="width:${Math.round(pct*100)}%"></i></span>
+    <span class="set-badges">${setLearned(s)?'<em class="b ok">✅ nauczone</em>':''}${st.best!=null?`<em class="b">test ${starsFor(st.best)} ${st.best}%</em>`:''}</span></button>`;
+}
+function vHome(){
+  const p=P();const units=groupUnits();let idx=0;
+  const greet=isEasy()?`Cześć, ${esc(p.name)}! Wybierz, czego się dziś uczymy 👇`:`Cześć, ${esc(p.name)}! Najpierw uczymy się słówek, potem gramy i piszemy test 💪`;
+  return `<div class="topbar"><button class="me" data-act="editProfile"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill big">⭐ ${prog().stars}</span><button class="btn ghost small" data-act="go" data-arg="profiles" aria-label="Zmień ucznia">👥</button></div>
+  ${mascot(greet)}
+  ${units.length?units.map(([u,sets])=>{const ut=prog().units[u];return `<section class="unit"><div class="unit-head"><h2>${esc(u)}</h2>${sets.length>1?`<button class="btn grape small" data-act="unitTest" data-arg="${esc(u)}">🏆 Wielki test${ut&&ut.best!=null?' · '+ut.best+'%':''}</button>`:''}</div>
+    <div class="sets">${sets.map(s=>setCard(s,idx++)).join('')}</div></section>`}).join(''):`<div class="card center"><p>Nie ma jeszcze zestawów słówek. Poproś nauczyciela, żeby je dodał 🙂</p></div>`}
+  <div class="foot"><button class="btn ghost small" data-act="teacher">🔒 Panel nauczyciela</button></div>`;
+}
+
+/* ================= zestaw ================= */
+const GAMES=[
+  {id:'choiceTr',icon:'🔤',name:'Co to znaczy?',need:'w'},
+  {id:'choiceEn',icon:'💬',name:'Jak to po angielsku?',need:'w'},
+  {id:'listen',icon:'👂',name:'Posłuchaj i wybierz',need:'w'},
+  {id:'pairs',icon:'🧩',name:'Znajdź pary',need:'w'},
+  {id:'tiles',icon:'🔠',name:'Ułóż słowo',need:'tiles'},
+  {id:'type',icon:'✏️',name:'Napisz słowo',need:'type',hard:true},
+  {id:'gap',icon:'🧠',name:'Gramatyka',need:'g'},
+];
+function availableGames(s){return GAMES.filter(g=>g.need==='w'?s.words.length>=2:g.need==='tiles'?s.words.some(canTiles):g.need==='type'?s.words.some(canType):s.gaps.length>0)}
+function vSet(id){
+  const s=getSet(id);if(!s)return vHome();
+  const st=sp(s.id),hasW=s.words.length>0,hasRule=!!(s.rule||s.ruleHTML);
+  const learned=setLearned(s);const locked=DB.settings.testLock&&!learned;
+  const games=availableGames(s);
+  const step1=hasW?`<h3>📖 Uczymy się słówek</h3><p class="muted">Przeglądaj karty, słuchaj wymowy i zaznaczaj, co już umiesz.</p>
+      <div class="row"><button class="btn mint" data-act="startCards" data-arg="${s.id}">${st.cards?'Powtórz karty':'Zaczynamy'} ▶</button><button class="btn ghost small" data-act="startCardsRev" data-arg="${s.id}">🔄 Odwrotnie</button>${hasRule?`<button class="btn ghost small" data-act="openRule" data-arg="${s.id}">📘 Zasada</button>`:''}</div>`
+    :`<h3>📘 Czytamy zasadę</h3><p class="muted">Obejrzyj przykłady — i do treningu!</p><div class="row"><button class="btn mint" data-act="openRule" data-arg="${s.id}">Otwórz zasadę ▶</button></div>`;
+  const hist=st.history.slice(-3).reverse();
+  return `${topbar(esc(s.icon||'📘')+' '+esc(s.name),'go','home')}
+  <div class="steps">
+    <div class="step"><div class="step-num ${learned?'done':''}">${learned?'✓':'1'}</div><div class="card">${step1}</div></div>
+    <div class="step"><div class="step-num">2</div><div class="card"><h3>🎮 Ćwiczymy</h3><p class="muted">Wybierz grę. Błędy wracają, aż się uda!</p>
+      <div class="games">${games.map((g,i)=>{const b=st.games[g.id];return `<button class="btn game" style="background:${COLORS[(i+1)%COLORS.length]}" data-act="startGame" data-arg="${g.id}"><span class="gi">${g.icon}</span>${g.name}<small>${b!=null?'najlepiej '+b+'%':g.hard&&isEasy()?'trudniejsze':'&nbsp;'}</small></button>`}).join('')}</div></div></div>
+    <div class="step"><div class="step-num ${locked?'lock':st.best>=70?'done':''}">${locked?'🔒':'3'}</div><div class="card"><h3>📝 Test</h3>
+      ${locked?`<p class="muted">Otworzy się, gdy przejdziesz krok 1 🙂</p>`:`<p class="muted">${isEasy()?'Bez podpowiedzi. Dasz radę!':'Jak w szkole: bez podpowiedzi, z zadaniami do pisania.'}</p>`}
+      ${st.best!=null?`<p style="margin-top:8px">Najlepszy wynik: <b>${starsFor(st.best)} ${st.best}%</b></p>`:''}
+      ${hist.length?`<p class="help">Ostatnie próby: ${hist.map(h=>`${h.pct}% (${fmtDate(h.d)})`).join(' · ')}</p>`:''}
+      <div class="row"><button class="btn coral" data-act="startTest" data-arg="${s.id}" ${locked?'disabled':''}>Rozpocznij test 📝</button></div></div></div>
+  </div>
+  ${hasW?`<div class="card" style="margin-top:22px"><h3>📋 Wszystkie słówka</h3><table class="wordlist">${s.words.map(w=>`<tr><td class="wp">${picHTML(w.pic,'pic')}</td><td class="we">${esc(w.en)}</td><td><button class="spk" data-act="sayWord" data-arg="${esc(w.en)}" aria-label="Posłuchaj">🔊</button></td><td>${trHTML(w)}</td></tr>`).join('')}</table></div>`:''}`;
+}
+function vRule(id){
+  const s=getSet(id);
+  const body=s.ruleHTML==='@grammar'?grammarRuleHTML():`<div class="rule" style="white-space:pre-wrap;font-size:18px;line-height:1.6">${esc(s.rule)}</div>`;
+  return `${topbar('📘 Zasada','openSet',id)}<div class="card">${body}<div class="row center"><button class="btn mint huge" data-act="ruleDone" data-arg="${id}">Rozumiem! ✅</button></div></div>`;
+}
+
+/* ================= karty ================= */
+let L=null;
+function startCards(setId,reverse){const s=getSet(setId);if(!s.words.length)return go('rule',setId);L={setId,queue:shuffle(s.words.map((_,i)=>i)),known:0,total:s.words.length,flipped:false,reverse,done:false};go('cards')}
+function vCards(){
+  const s=getSet(L.setId);
+  if(L.done)return `${topbar('📖 Karty','openSet',s.id)}<div class="card result">${mascot('Hura! Wszystkie karty za Tobą! 🎉')}<div class="big-stars">🌟</div><p class="muted">+5 gwiazdek</p>
+    <div class="row center"><button class="btn mint huge" data-act="openSet" data-arg="${s.id}">🎮 Ćwiczymy</button><button class="btn ghost" data-act="startCards" data-arg="${s.id}">🔁 Jeszcze raz</button></div></div>`;
+  const w=s.words[L.queue[0]];
+  const enSide=`${picHTML(w.pic,'pic xl')}<div class="en-big">${esc(w.en)}</div>`;
+  const front=L.reverse?`<div class="tr-big">${trHTML(w)}</div><div class="hint">Przypomnij sobie po angielsku i dotknij 👆</div>`:`${enSide}<div class="hint">Dotknij karty, żeby zobaczyć tłumaczenie 👆</div>`;
+  const back=L.reverse?enSide:`${picHTML(w.pic,'pic')}<div class="en-small">${esc(w.en)}</div><div class="tr-big">${trHTML(w)}</div>`;
+  if(!L.reverse)afterHooks.push(()=>say(w.en));
+  return `${topbar('📖 '+esc(s.name),'openSet',s.id)}
+  <div class="progress"><div class="bar big"><i style="width:${Math.round(L.known/L.total*100)}%"></i></div><span class="pill">${L.known} / ${L.total}</span></div>
+  <div class="flip ${L.flipped?'on':''}" data-act="flip" role="button" aria-label="Odwróć kartę"><div class="flip-in"><div class="face card">${front}</div><div class="face back card">${back}</div></div></div>
+  <div class="row center"><button class="btn sky round" data-act="sayWord" data-arg="${esc(w.en)}" aria-label="Posłuchaj">🔊</button></div>
+  <div class="row center"><button class="btn coral" data-act="cardAgain">😕 Jeszcze się uczę</button><button class="btn mint" data-act="cardKnow">😎 Umiem!</button></div>`;
+}
+
+/* ================= silnik quizu ================= */
+const typeTarget=w=>w.en.replace(/\([^)]*\)/g,'').replace(/[.!?]/g,'').replace(/\s+/g,' ').trim();
+const canType=w=>{const t=typeTarget(w);return /^[a-z' ]+$/i.test(t)&&t.length<=18};
+const canTiles=w=>{const t=typeTarget(w);return /^[a-z' ]+$/i.test(t)&&t.replace(/ /g,'').length<=12};
+const norm=s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/[.!?,]/g,'').replace(/\s+/g,' ').trim();
+function variants(en){const v=new Set([norm(en),norm(en.replace(/\([^)]*\)/g,''))]);(en.match(/\(([^)]*)\)/g)||[]).forEach(p=>v.add(norm(p.slice(1,-1))));en.split('/').forEach(p=>v.add(norm(p)));return v}
+function allWords(){return DB.sets.flatMap(s=>s.words)}
+function distractors(w,pool,n,key){const seen=new Set([key(w)]);const out=[];for(const x of shuffle(pool)){const k=key(x);if(!k||seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=n)break}return out}
+function makeQ(type,w,pool){
+  if(pool.length<nOpts()+1)pool=allWords();
+  if(type==='choiceTr'){const d=distractors(w,pool,nOpts()-1,x=>x.pl.toLowerCase());return {type,w,opts:shuffle([w,...d]).map(x=>({v:x.en,html:trHTML(x)})),a:w.en}}
+  if(type==='choiceEn'||type==='listen'){const d=distractors(w,pool,nOpts()-1,x=>x.en.toLowerCase());return {type,w,opts:shuffle([w,...d]).map(x=>({v:x.en,html:esc(x.en)})),a:w.en}}
+  return {type,w,a:typeTarget(w)};
+}
+const makeGapQ=g=>({type:'gap',g,opts:shuffle([g.a,...g.opts]).map(x=>({v:x,html:esc(x)})),a:g.a});
+function weakFirst(ws,setId){const st=prog().stats;return [...ws].map(w=>{const s=st[setId+'::'+w.en]||{ok:0,bad:0};return {w,k:s.bad*2-s.ok+Math.random()*1.5}}).sort((a,b)=>b.k-a.k).map(x=>x.w)}
+
+let Q=null;
+function startGame(type){
+  const s=getSet(VIEW.arg);if(!s)return;
+  if(type==='pairs')return startPairs(s.id);
+  let items;
+  if(type==='gap')items=shuffle(s.gaps).slice(0,12).map(makeGapQ);
+  else{
+    let ws=s.words;if(type==='type')ws=ws.filter(canType);if(type==='tiles')ws=ws.filter(canTiles);
+    ws=shuffle(weakFirst(ws,s.id).slice(0,isEasy()?8:10));
+    items=ws.map(w=>makeQ(type,w,s.words));
+  }
+  const g=GAMES.find(x=>x.id===type);
+  Q={mode:'practice',game:type,setIds:[s.id],back:s.id,title:g.icon+' '+g.name,items,i:0,correct:0,firstTotal:items.length,mistakes:[],state:null,tries:new Map(),pool:s.words};
+  go('quiz');
+}
+function buildTest(sets,n){
+  const words=sets.flatMap(s=>s.words.map(w=>({...w,_set:s.id}))),gaps=sets.flatMap(s=>s.gaps.map(g=>({...g,_set:s.id})));
+  const easy=isEasy();const types=easy?['choiceTr','choiceEn','listen','tiles']:['choiceTr','type','choiceEn','listen','type'];
+  let nG=words.length?Math.min(gaps.length,Math.round(n*.3)):Math.min(gaps.length,n);
+  let nW=Math.min(words.length,n-nG);if(nW<n-nG)nG=Math.min(gaps.length,n-nW);
+  const items=shuffle(words).slice(0,nW).map((w,i)=>{let t=types[i%types.length];if(t==='type'&&!canType(w))t=easy?'choiceTr':'choiceEn';if(t==='tiles'&&!canTiles(w))t='choiceEn';return makeQ(t,w,words)});
+  shuffle(gaps).slice(0,nG).forEach(g=>items.push(makeGapQ(g)));
+  return shuffle(items);
+}
+function startTest(setId){
+  const s=getSet(setId);const n=isEasy()?Math.min(12,DB.settings.testCount):DB.settings.testCount;
+  const items=buildTest([s],n);
+  Q={mode:'test',setIds:[s.id],back:s.id,title:'📝 Test: '+s.name,items,i:0,correct:0,firstTotal:items.length,mistakes:[],state:null,tries:new Map()};
+  go('quiz');
+}
+function startUnitTest(unit){
+  const sets=DB.sets.filter(s=>(s.unit||'Moje zestawy')===unit);
+  if(DB.settings.testLock){const nl=sets.filter(s=>!setLearned(s));if(nl.length){toast(`Najpierw naucz się wszystkich zestawów. Zostało: ${nl.length} 🙂`);return}}
+  const n=isEasy()?15:Math.max(20,DB.settings.testCount);
+  Q={mode:'test',unit,setIds:sets.map(s=>s.id),back:null,title:'🏆 Wielki test: '+unit,items:buildTest(sets,n),i:0,correct:0,firstTotal:0,mistakes:[],state:null,tries:new Map()};
+  Q.firstTotal=Q.items.length;go('quiz');
+}
+const QTITLE={choiceTr:'Co to znaczy?',choiceEn:'Jak to po angielsku?',listen:'Posłuchaj i wybierz słowo',type:'Napisz po angielsku',tiles:'Ułóż słowo z literek',gap:'Uzupełnij lukę'};
+function qKey(q){return q.type==='gap'?'g:'+q.g.s+'|'+q.g.a+'|'+q.g.pic:q.type+':'+q.w.en}
+function vQuiz(){
+  if(!Q||!Q.items.length)return `${topbar('Gra','go','home')}<div class="card">Na razie nie ma tu zadań.</div>`;
+  const q=Q.items[Q.i],st=Q.state,practice=Q.mode==='practice';
+  let body='';
+  if(q.type==='choiceTr'){body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${picHTML(q.w.pic,'pic')}<div class="en-big">${esc(q.w.en)}</div><button class="spk" data-act="sayWord" data-arg="${esc(q.w.en)}" aria-label="Posłuchaj">🔊</button></div>`;if(!st)afterHooks.push(()=>say(q.w.en))}
+  else if(q.type==='choiceEn'){body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${practice?picHTML(q.w.pic,'pic'):''}<div class="tr-big">${trHTML(q.w)}</div></div>`}
+  else if(q.type==='listen'){body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div><button class="btn sky speaker-big" data-act="sayWord" data-arg="${esc(q.w.en)}" aria-label="Posłuchaj jeszcze raz">🔊</button><p class="hint" style="margin-top:10px">Dotknij, żeby posłuchać jeszcze raz</p></div>`;if(!st)afterHooks.push(()=>say(q.w.en))}
+  else if(q.type==='gap'){const shown=st?`<span class="blank">${esc(q.a)}</span>`:`<span class="blank">&nbsp;</span>`;
+    body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${picHTML(q.g.pic,'pic xl')}<div class="sentence">${esc(q.g.s).replace('___',shown)}</div></div>`}
+  else if(q.type==='type'){const h=q.hint||0;
+    body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${practice?picHTML(q.w.pic,'pic'):''}<div class="tr-big">${trHTML(q.w)}</div>
+    ${h?`<p class="hint" style="font-size:20px;letter-spacing:3px">${esc(q.a.slice(0,h))}${'_'.repeat(Math.max(0,q.a.length-h))}</p>`:''}</div>
+    <input id="type-in" class="inp type-in ${st?(st.ok?'ok':'no'):''}" style="display:block;margin:0 auto" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="pisz tutaj…" value="${st?esc(st.given):''}" ${st?'disabled':''}>
+    ${st?'':`<div class="row center">${practice?`<button class="btn ghost" data-act="hint">💡 Podpowiedź</button>`:''}<button class="btn mint" data-act="checkType">Sprawdź ✔</button></div>`}`;
+    if(!st)afterHooks.push(()=>{const i=$('#type-in');i&&i.focus()})}
+  else if(q.type==='tiles'){
+    if(!q.tl){const letters=q.a.replace(/ /g,'').toLowerCase().split('');const extra=isEasy()?[]:shuffle('aeiorstnlm'.split('').filter(c=>!letters.includes(c))).slice(0,2);q.tl={pool:shuffle([...letters,...extra]).map(ch=>({ch,used:false})),built:[],n:letters.length}}
+    let bi=0;const slots=q.a.split('').map(c=>{if(c===' ')return '<span class="slot space"></span>';const t=q.tl.built[bi++];return `<span class="slot ${t!=null?'filled':''}">${t!=null?esc(q.tl.pool[t].ch):''}</span>`}).join('');
+    body=`<div class="card qbox"><div class="qtitle">${QTITLE[q.type]}</div>${practice?picHTML(q.w.pic,'pic'):''}<div class="tr-big">${trHTML(q.w)}</div></div>
+    <div class="slots">${slots}</div>
+    ${st?'':`<div class="tiles">${q.tl.pool.map((t,i)=>`<button class="btn tile ${t.used?'used':''}" data-act="tile" data-arg="${i}">${esc(t.ch)}</button>`).join('')}</div>
+    <div class="row center"><button class="btn ghost small" data-act="tileBack">⌫ Cofnij</button></div>`}`;
+  }
+  let opts='';
+  if(q.opts)opts=`<div class="opts">${q.opts.map((o,i)=>{let c='';if(st){if(o.v===q.a)c='right';else if(o.v===st.given)c='wrong';else c='dim'}return `<button class="btn opt ${c}" data-act="pick" data-arg="${i}" ${st?'disabled':''}><span class="key">${i+1}</span>${o.html}</button>`}).join('')}</div>`;
+  const fb=st?`<div class="feedback ${st.ok?'good':'bad'}"><span>${st.ok?st.praise:`${st.oops}<br><span style="font-size:17px">Poprawnie: <b>${esc(correctText(q))}</b></span>`}</span><button class="btn ${st.ok?'mint':''}" data-act="next">Dalej ➜</button></div>`:'';
+  return `<div class="topbar"><button class="btn ghost back" data-act="quitQuiz" aria-label="Wyjdź">✕</button><div class="grow"><div class="bar big"><i style="width:${Math.round(Q.i/Q.items.length*100)}%"></i></div></div><span class="pill">${Q.i+1}/${Q.items.length}</span></div>
+  <p class="muted" style="margin:-6px 0 14px">${esc(Q.title)}</p>${body}${opts}${fb}`;
+}
+function correctText(q){if(q.type==='gap')return q.g.s.replace('___',q.a);if(q.type==='choiceTr')return q.w.pl;if(q.type==='type'||q.type==='tiles')return q.a;return q.w.en}
+function answer(given){
+  if(!Q||Q.state)return;
+  const q=Q.items[Q.i];
+  const ok=(q.type==='type'||q.type==='tiles')?variants(q.w.en).has(norm(given))||norm(given)===norm(q.a):given===q.a;
+  const key=qKey(q);const first=!Q.tries.has(key);Q.tries.set(key,(Q.tries.get(key)||0)+1);
+  if(q.w){const sid=q.w._set||Q.setIds[0];const k=sid+'::'+q.w.en;const s=prog().stats[k]||(prog().stats[k]={ok:0,bad:0});ok?s.ok++:s.bad++}
+  if(ok){if(first&&!q.usedHint)Q.correct++;sfx.ok()}else{sfx.bad();if(first)Q.mistakes.push({q,given});
+    if(Q.mode==='practice'&&Q.tries.get(key)<3){const nq=q.type==='gap'?makeGapQ(q.g):makeQ(q.type,q.w,Q.pool||allWords());Q.items.push(nq)}}
+  if(q.type==='gap')say(q.g.s.replace('___',q.a));else if(q.w&&q.type!=='choiceTr')say(q.w.en);
+  Q.state={given,ok,praise:pick(PRAISE),oops:pick(OOPS)};save();render();
+  if(ok){const tok=Q.state;setTimeout(()=>{if(Q&&Q.state===tok&&VIEW.name==='quiz')nextQ()},1100)}
+}
+function nextQ(){if(!Q)return;Q.state=null;Q.i++;if(Q.i>=Q.items.length)return finishQuiz();render()}
+function finishQuiz(){
+  const total=Q.firstTotal,pct=total?Math.round(Q.correct/total*100):0;
+  if(Q.mode==='test'){
+    const rec={d:Date.now(),pct,score:Q.correct,total};
+    if(Q.unit){const u=prog().units[Q.unit]||(prog().units[Q.unit]={best:null,history:[]});u.history.push(rec);u.best=Math.max(u.best??0,pct)}
+    else{const st=sp(Q.setIds[0]);st.history.push(rec);st.best=Math.max(st.best??0,pct)}
+  }else if(Q.game){const st=sp(Q.setIds[0]);st.games[Q.game]=Math.max(st.games[Q.game]??0,pct)}
+  addStars(Q.correct);
+  R={pct,correct:Q.correct,total,mode:Q.mode,mistakes:Q.mistakes,back:Q.back,setIds:Q.setIds,title:Q.title,game:Q.game};
+  Q=null;go('result');
+  if(pct>=70){sfx.win();confetti()}
+}
+let R=null;
+function vResult(){
+  const r=R;if(!r)return vHome();
+  const msg=r.pct>=90?'Niesamowite! Jesteś prawdziwym mistrzem! 🏆':r.pct>=70?'Bardzo dobrze! Jeszcze trochę i będzie idealnie ✨':r.pct>=50?'Nieźle! Poćwicz jeszcze trochę 💪':'Nie poddawaj się! Powtórz karty i spróbuj jeszcze raz 🙂';
+  return `<div class="card result">${mascot(msg)}
+  <div class="big-stars">${starsFor(r.pct)}</div><div class="score">${r.correct} / ${r.total}</div><p class="muted">${r.pct}% dobrze za pierwszym razem · +${r.correct} ⭐</p>
+  ${r.mistakes.length?`<div style="margin-top:20px;text-align:left"><h3>🔎 Nad tym jeszcze popracuj:</h3>${r.mistakes.map(m=>`<div class="mist"><span>${m.q.type==='gap'?esc(m.q.g.s):m.q.type==='choiceTr'?esc(m.q.w.en):esc(m.q.w.pl)}</span><span>${m.given?`<s>${esc(m.given)}</s> → `:''}<b>${esc(m.q.type==='gap'?m.q.a:m.q.type==='choiceTr'?m.q.w.pl:m.q.w.en)}</b></span></div>`).join('')}</div>`:''}
+  <div class="row center">${r.mistakes.length?`<button class="btn coral" data-act="fixMistakes">🔁 Poćwicz błędy</button>`:''}
+  ${r.back?`<button class="btn mint" data-act="openSet" data-arg="${r.back}">Do zestawu</button>`:''}<button class="btn ghost" data-act="go" data-arg="home">🏠 Start</button></div></div>`;
+}
+function fixMistakes(){
+  const r=R;const items=[];const easy=isEasy();
+  r.mistakes.forEach(({q})=>{if(q.type==='gap')items.push(makeGapQ(q.g));else{const pool=allWords();items.push(makeQ('choiceEn',q.w,pool));if(!easy&&canType(q.w))items.push(makeQ('type',q.w,pool));else if(canTiles(q.w))items.push(makeQ('tiles',q.w,pool));}});
+  Q={mode:'practice',setIds:r.setIds,back:r.back,title:'🔁 Praca nad błędami',items:shuffle(items),i:0,correct:0,firstTotal:items.length,mistakes:[],state:null,tries:new Map(),pool:allWords()};
+  go('quiz');
+}
+
+/* ================= pary ================= */
+let PZ=null;
+function startPairs(setId){
+  const s=getSet(setId);const n=Math.min(isEasy()?4:5,s.words.length);
+  const ws=weakFirst(s.words,s.id).slice(0,n);
+  PZ={setId,ws,left:shuffle(ws.map(w=>w.en)),right:shuffle(ws.map(w=>w.en)),sel:null,done:new Set(),errors:0,wrong:null};
+  go('pairs');
+}
+function vPairs(){
+  const s=getSet(PZ.setId);const byEn=en=>PZ.ws.find(w=>w.en===en);
+  if(PZ.done.size===PZ.ws.length){
+    return `${topbar('🧩 Znajdź pary','openSet',s.id)}<div class="card result">${mascot(PZ.errors===0?'Bez ani jednego błędu! 🤩':'Wszystkie pary znalezione! 🎉')}<div class="big-stars">${PZ.errors===0?'⭐⭐⭐':PZ.errors<3?'⭐⭐':'⭐'}</div>
+    <p class="muted">Błędy: ${PZ.errors}</p><div class="row center"><button class="btn mint huge" data-act="pairsAgain">Następna runda ▶</button><button class="btn ghost" data-act="openSet" data-arg="${s.id}">Do zestawu</button></div></div>`;
+  }
+  const cell=(side,en)=>{const w=byEn(en);const id=side+':'+en;const cls=PZ.done.has(en)?'done':PZ.sel===id?'sel':PZ.wrong&&PZ.wrong.includes(id)?'wrong':'';
+    return `<button class="btn pcard ${cls}" data-act="pairPick" data-arg="${esc(id)}">${side==='L'?`${w.pic&&!w.pic.startsWith('prep:')?esc(w.pic)+' ':''}${esc(w.en)}`:trHTML(w)}</button>`};
+  return `${topbar('🧩 Znajdź pary','openSet',s.id)}${mascot('Dotknij słówka, a potem jego tłumaczenia 👇')}
+  <div class="pairs"><div class="col">${PZ.left.map(e=>cell('L',e)).join('')}</div><div class="col">${PZ.right.map(e=>cell('R',e)).join('')}</div></div>`;
+}
+function pairPick(id){
+  if(PZ.done.has(id.slice(2)))return;
+  PZ.wrong=null;
+  if(!PZ.sel||PZ.sel[0]===id[0]){PZ.sel=id;if(id[0]==='L')say(id.slice(2));sfx.tap();return render()}
+  const a=PZ.sel.slice(2),b=id.slice(2);
+  if(a===b){PZ.done.add(a);sfx.ok();say(a);const sk=PZ.setId+'::'+a;const st=prog().stats[sk]||(prog().stats[sk]={ok:0,bad:0});st.ok++;
+    if(PZ.done.size===PZ.ws.length){addStars(PZ.ws.length);sfx.win();if(PZ.errors<3)confetti();const g=sp(PZ.setId);g.games.pairs=Math.max(g.games.pairs??0,Math.round(PZ.ws.length/(PZ.ws.length+PZ.errors)*100));save()}}
+  else{PZ.errors++;sfx.bad();PZ.wrong=[PZ.sel,id]}
+  PZ.sel=null;render();
+}
+
+/* ================= panel nauczyciela ================= */
+let TAUTH=false,TTAB='sets';
+function teacherGate(){
+  if(TAUTH)return go('teacher');
+  if(!DB.settings.pin){modal(`<h2>🔒 Panel nauczyciela</h2><p class="help">Ustaw kod PIN (min. 4 cyfry), żeby dzieci przypadkiem nie zmieniły słówek.</p><label class="lbl" for="pin1">Nowy PIN</label><input id="pin1" class="inp" inputmode="numeric" maxlength="8" type="password"><label class="lbl" for="pin2">Powtórz PIN</label><input id="pin2" class="inp" inputmode="numeric" maxlength="8" type="password"><div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn grape" data-act="setPin">Zapisz</button></div>`);return}
+  modal(`<h2>🔒 Panel nauczyciela</h2><label class="lbl" for="pin">Kod PIN</label><input id="pin" class="inp" inputmode="numeric" maxlength="8" type="password"><div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn grape" data-act="checkPin">Wejdź</button></div>`);
+}
+function vTeacher(){
+  if(!TAUTH){afterHooks.push(teacherGate);return vProfiles()}
+  const tabs=[['sets','📚 Zestawy słówek'],['results','📊 Wyniki uczniów'],['settings','⚙️ Ustawienia']];
+  let body='';
+  if(TTAB==='sets'){
+    body=`<div class="row" style="margin-top:0;margin-bottom:16px"><button class="btn mint" data-act="newSet">➕ Nowy zestaw</button><button class="btn sky" data-act="newSetPhoto">📷 Zestaw ze zdjęcia</button><button class="btn ghost" data-act="importDlg">📥 Import z kodu</button></div>
+    <div class="tlist">${DB.sets.map(s=>`<div class="card trow"><span class="ic">${esc(s.icon||'📘')}</span><div class="nm"><b>${esc(s.name)}</b><span>${esc(s.unit||'')} · ${plural(s.words.length,W_FORMS)}${s.gaps.length?' · '+plural(s.gaps.length,S_FORMS):''}</span></div>
+      <button class="btn small ghost" data-act="editSet" data-arg="${s.id}">✏️ Edytuj</button><button class="btn small sky" data-act="shareSet" data-arg="${s.id}">📤 Udostępnij</button><button class="btn small coral" data-act="delSet" data-arg="${s.id}" aria-label="Usuń">🗑</button></div>`).join('')||'<p class="muted">Brak zestawów.</p>'}</div>`;
+  }else if(TTAB==='results'){
+    body=DB.profiles.length?DB.profiles.map(p=>{const pr=prog(p.id);
+      const rows=DB.sets.map(s=>{const st=sp(s.id,p.id);const l=s.words.filter(w=>st.learned[w.en]).length;const last=st.history[st.history.length-1];
+        return `<tr><td>${esc(s.icon)} ${esc(s.name)}</td><td>${s.words.length?l+'/'+s.words.length:(st.rule?'✓':'—')}</td><td>${st.best!=null?starsFor(st.best)+' '+st.best+'%':'—'}</td><td>${st.history.length}</td><td>${last?fmtDate(last.d):'—'}</td></tr>`}).join('');
+      const units=Object.entries(pr.units||{}).map(([u,x])=>`<p class="help">🏆 Wielki test ${esc(u)}: najlepiej ${x.best}% · prób: ${x.history.length}</p>`).join('');
+      const weak=Object.entries(pr.stats).filter(([,v])=>v.bad>0).sort((a,b)=>(b[1].bad-b[1].ok)-(a[1].bad-a[1].ok)).slice(0,8).map(([k])=>k.split('::')[1]);
+      return `<div class="card" style="margin-bottom:16px"><div class="topbar" style="margin:0 0 10px"><span class="av sm">${esc(p.avatar)}</span><h2>${esc(p.name)}</h2><span class="muted">${p.age} l.</span><span class="grow"></span><span class="pill">⭐ ${pr.stars}</span></div>
+      <div style="overflow-x:auto"><table class="restable"><tr><th>Zestaw</th><th>Nauczone</th><th>Test</th><th>Prób</th><th>Ostatni</th></tr>${rows}</table></div>${units}
+      ${weak.length?`<p class="help">😬 Najtrudniejsze słówka: <b>${weak.map(esc).join(', ')}</b></p>`:''}
+      <div class="row"><button class="btn small ghost" data-act="resetProfile" data-arg="${p.id}">↺ Wyzeruj postępy</button><button class="btn small coral" data-act="delProfile" data-arg="${p.id}">🗑 Usuń ucznia</button></div></div>`}).join(''):'<p class="muted">Nie ma jeszcze uczniów.</p>';
+    body+=`<p class="help">Wyniki są zapisane na tym urządzeniu (w przeglądarce).</p>`;
+  }else{
+    const s=DB.settings;
+    body=`<div class="card"><label class="toggle"><input type="checkbox" ${s.testLock?'checked':''} data-set="testLock"> <span>Test otwiera się dopiero po przejściu kart</span></label>
+    <label class="toggle"><input type="checkbox" ${s.sound?'checked':''} data-set="sound"> <span>Dźwięki „dobrze / źle”</span></label>
+    <label class="lbl">Liczba pytań w teście (dla młodszych maks. 12)</label><div class="chips">${[10,15,20,25].map(n=>`<button class="chip ${n===s.testCount?'on':''}" data-act="testCount" data-arg="${n}">${n}</button>`).join('')}</div>
+    <div class="row"><button class="btn ghost small" data-act="changePin">🔑 Zmień PIN</button>${DB.deleted.length?`<button class="btn ghost small" data-act="restoreBuiltins">↺ Przywróć standardowe zestawy</button>`:''}<button class="btn ghost small" data-act="exportAll">💾 Kopia zapasowa</button><button class="btn ghost small" data-act="importAll">📂 Przywróć z kopii</button></div></div>`;
+  }
+  return `${topbar('🔒 Panel nauczyciela','teacherExit')}<div class="tabs">${tabs.map(([k,t])=>`<button class="btn small tab ${TTAB===k?'on':''}" data-act="ttab" data-arg="${k}">${t}</button>`).join('')}</div>${body}`;
+}
+
+/* edycja zestawu */
+let ED=null;
+function openEditor(set){
+  ED=set?{id:set.id,name:set.name,unit:set.unit||'',icon:set.icon||'📘',words:wordsToText(set.words),gaps:gapsToText(set.gaps),rule:set.rule||'',ruleHTML:set.ruleHTML||''}
+    :{id:null,name:'',unit:DB.sets[DB.sets.length-1]?.unit||'',icon:'📘',words:'',gaps:'',rule:'',ruleHTML:''};
+  go('edit');
+}
+function vEdit(){
+  if(!TAUTH)return vTeacher();
+  const units=[...new Set(DB.sets.map(s=>s.unit).filter(Boolean))];
+  afterHooks.push(updateEdCount);
+  return `${topbar(ED.id?'✏️ Edycja zestawu':'➕ Nowy zestaw','ttab',TTAB)}
+  <div class="card">
+    <div class="twocol"><div><label class="lbl" for="ed-name">Nazwa zestawu</label><input id="ed-name" class="inp" value="${esc(ED.name)}" placeholder="Np.: 4.1 · Jedzenie"></div>
+    <div><label class="lbl" for="ed-unit">Dział (do wielkiego testu)</label><input id="ed-unit" class="inp" list="units" value="${esc(ED.unit)}" placeholder="Np.: Unit 4"><datalist id="units">${units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div></div>
+    <label class="lbl" for="ed-icon">Ikonka (emoji)</label><input id="ed-icon" class="inp" style="max-width:120px;font-size:28px;text-align:center" maxlength="4" value="${esc(ED.icon)}">
+
+    <h3 style="margin-top:22px">📷 Dodaj słówka ze zdjęcia</h3>
+    <div class="ocrbox" style="margin-top:10px">
+      <p>Zrób zdjęcie listy słówek (wordlist z podręcznika albo lista napisana ręcznie) — program sam odczyta tekst.</p>
+      <div class="row center"><label class="btn sky" for="ocr-file">📷 Wybierz zdjęcie</label><input id="ocr-file" type="file" accept="image/*" multiple hidden>
+      <span class="muted">Kolumn na zdjęciu:</span><select id="ocr-cols" class="inp"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+      <div id="ocr-status" class="status"></div><div id="ocr-bar" class="bar ocrprog" hidden><i style="width:0%"></i></div>
+      <p class="help">Za pierwszym razem ładowanie trwa ok. 10–20 s. Jeśli słówka są w kilku kolumnach (jak w podręczniku), wybierz ich liczbę. Po odczytaniu koniecznie sprawdź listę poniżej — zdjęcie bywa niewyraźne.</p>
+    </div>
+
+    <label class="lbl" for="ed-words">✍️ Słówka (każde w nowej linii)</label>
+    <textarea id="ed-words" class="inp" rows="12" placeholder="kitchen | kuchnia | 🍳\nbed | łóżko | 🛏️\nwindow - okno">${esc(ED.words)}</textarea>
+    <p class="help">Format: <code>po angielsku | po polsku | emoji</code>. Emoji nie jest obowiązkowe. Zamiast <code>|</code> można pisać <code> - </code> albo <code> = </code>.</p>
+
+    <label class="lbl" for="ed-gaps">🧠 Zdania do gramatyki (nieobowiązkowe)</label>
+    <textarea id="ed-gaps" class="inp" rows="6" placeholder="There ___ two rats under the table. | are | is\n___ a blue car? | Is there | Are there">${esc(ED.gaps)}</textarea>
+    <p class="help">Format: <code>zdanie z ___ | dobra odpowiedź | zła | zła</code></p>
+
+    ${ED.ruleHTML?'':`<label class="lbl" for="ed-rule">📘 Zasada / podpowiedź dla dzieci (nieobowiązkowe)</label><textarea id="ed-rule" class="inp" rows="4" style="font-family:inherit">${esc(ED.rule)}</textarea>`}
+    <div id="ed-count" class="status"></div>
+    <div class="row end"><button class="btn ghost" data-act="ttab" data-arg="${TTAB}">Anuluj</button><button class="btn mint huge" data-act="saveSet">💾 Zapisz</button></div>
+  </div>`;
+}
+function updateEdCount(){
+  const c=$('#ed-count');if(!c)return;
+  const w=parseWords($('#ed-words').value),g=parseGaps($('#ed-gaps').value);
+  const warn=[...w.bad.map(n=>'słówka, linia '+n),...g.bad.map(n=>'zdania, linia '+n)];
+  c.className='status'+(warn.length?' warn':'');
+  c.innerHTML=`Rozpoznano: ${plural(w.words.length,W_FORMS)}, ${plural(g.gaps.length,S_FORMS)}${warn.length?`<br>⚠️ Nie udało się odczytać: ${warn.join('; ')}`:''}`;
+}
+function saveSet(){
+  const name=$('#ed-name').value.trim(),w=parseWords($('#ed-words').value).words,g=parseGaps($('#ed-gaps').value).gaps;
+  if(!name)return toast('Podaj nazwę zestawu');
+  if(!w.length&&!g.length)return toast('Dodaj chociaż kilka słówek');
+  const data={name,unit:$('#ed-unit').value.trim(),icon:$('#ed-icon').value.trim()||'📘',words:w,gaps:g,rule:$('#ed-rule')?$('#ed-rule').value.trim():ED.rule};
+  if(ED.id){Object.assign(getSet(ED.id),data)}else DB.sets.push({id:'s'+uid(),ruleHTML:'',...data});
+  save();toast('Zapisano ✅');TTAB='sets';go('teacher');
+}
+
+/* OCR — odczyt tekstu ze zdjęcia (Tesseract.js, działa w przeglądarce) */
+let tessLoading=null;
+function loadTesseract(){if(window.Tesseract)return Promise.resolve();if(tessLoading)return tessLoading;
+  tessLoading=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=res;s.onerror=()=>{tessLoading=null;rej(new Error('net'))};document.head.appendChild(s)});return tessLoading}
+async function splitColumns(file,n){
+  if(n<=1)return [file];
+  const img=await createImageBitmap(file);const w=Math.floor(img.width/n),out=[];
+  for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=w;c.height=img.height;
+    c.getContext('2d').drawImage(img,i*w,0,w,img.height,0,0,w,img.height);
+    out.push(await new Promise(r=>c.toBlob(r,'image/png')))}
+  return out;
+}
+async function runOCR(files){
+  const status=$('#ocr-status'),bar=$('#ocr-bar');
+  try{
+    status.className='status';status.textContent='⏳ Ładuję czytnik tekstu…';bar.hidden=false;
+    await loadTesseract();
+    const worker=await Tesseract.createWorker('eng+pol',1,{logger:m=>{if(m.status==='recognizing text'){bar.firstElementChild.style.width=Math.round(m.progress*100)+'%';status.textContent='🔍 Czytam zdjęcie… '+Math.round(m.progress*100)+'%'}}});
+    const lines=[];const cols=+($('#ocr-cols')?.value||1);
+    for(const f of files){for(const part of await splitColumns(f,cols)){const {data}=await worker.recognize(part);lines.push(parseOCR(data.text))}}
+    await worker.terminate();
+    const found=lines.filter(Boolean).join('\n').trim();
+    if(!found){status.className='status warn';status.textContent='😕 Nie znalazłem słówek. Spróbuj wyraźniejszego zdjęcia albo wpisz je ręcznie.';return}
+    const ta=$('#ed-words');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+found;updateEdCount();
+    status.textContent=`✅ Dodano ${plural(found.split('\n').length,W_FORMS)}. Sprawdź i popraw listę poniżej.`;
+    ta.scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){status.className='status warn';status.textContent='⚠️ Nie udało się odczytać (potrzebny internet). Słówka można wpisać ręcznie.'}
+  finally{bar.hidden=true;bar.firstElementChild.style.width='0%'}
+}
+function cleanTr(t){const c=t.replace(/[\[\]{}<>©®|"“”]/g,' ').replace(/\s+/g,' ').trim();const s=c.replace(/(\s+\S{1,2})+$/,'').trim();return s||c}
+function parseOCR(text){
+  const out=[];let lastHadTr=false;
+  text.split('\n').forEach(raw=>{
+    let l=raw.replace(/[|_~*«»]/g,' ').replace(/\s+/g,' ').trim();if(l.length<2){lastHadTr=false;return}
+    // słowo /wymowa/ tłumaczenie
+    let m=l.match(/^(.+?)\s*[\/\[\\]([^\/\]\\]{1,40})[\/\]\\l1I|]?\s+(.+)$/);
+    if(m&&/^[A-Za-z][A-Za-z '’().?!,\-…]*$/.test(m[1].trim())&&LETTERS.test(m[3])){out.push(m[1].trim()+' | '+cleanTr(m[3]));lastHadTr=true;return}
+    // słowo - tłumaczenie
+    m=l.match(/^([A-Za-z][A-Za-z '’()\-]*?)\s*[-–—=:]\s+(.+)$/);
+    if(m){out.push(m[1].trim()+' | '+cleanTr(m[2]));lastHadTr=true;return}
+    // dalszy ciąg tłumaczenia z poprzedniej linii
+    if(lastHadTr&&out.length&&/^[a-ząćęłńóśźż(]/.test(l)&&!/\//.test(l)&&l.split(' ').length<=4){out[out.length-1]+=' '+cleanTr(l);return}
+    lastHadTr=false;
+  });
+  return out.join('\n');
+}
+
+/* udostępnianie przez link / kod */
+const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function setCode(s){return b64e(JSON.stringify({n:s.name,u:s.unit,i:s.icon,w:wordsToText(s.words),g:gapsToText(s.gaps),r:s.rule||'',h:s.ruleHTML==='@grammar'?1:0}))}
+function decodeSet(code){
+  code=String(code).trim();const m=code.match(/import=([A-Za-z0-9_\-]+)/);if(m)code=m[1];
+  const o=JSON.parse(b64d(code));if(!o||!o.n)throw new Error('bad');
+  return {id:'s'+uid(),name:o.n,unit:o.u||'',icon:o.i||'📘',words:parseWords(o.w).words,gaps:parseGaps(o.g).gaps,rule:o.r||'',ruleHTML:o.h?'@grammar':''};
+}
+function shareSet(id){
+  const s=getSet(id),code=setCode(s);const isFile=location.protocol==='file:';
+  const link=location.href.split('#')[0]+'#import='+code;
+  modal(`<h2>📤 Udostępnij zestaw</h2><p class="help">Wyślij uczniom link (Messenger, WhatsApp, Librus…). Po otwarciu uczeń jednym kliknięciem doda zestaw „${esc(s.name)}”.</p>
+  ${isFile?`<p class="status warn">Słówkowo jest teraz otwarte z pliku na komputerze — link zadziała dopiero po opublikowaniu strony w internecie. Na razie możesz przekazać kod.</p>`:''}
+  <label class="lbl">Link</label><textarea class="inp" rows="3" readonly style="min-height:0">${esc(link)}</textarea>
+  <div class="row"><button class="btn mint" data-act="copy" data-arg="${esc(link)}">📋 Kopiuj link</button><button class="btn ghost" data-act="copy" data-arg="${esc(code)}">Kopiuj sam kod</button></div>
+  <div class="row end"><button class="btn ghost" data-act="closeModal">Zamknij</button></div>`);
+}
+function importDlg(){modal(`<h2>📥 Import zestawu</h2><p class="help">Wklej link albo kod od nauczyciela.</p><textarea id="imp" class="inp" rows="4" style="min-height:0"></textarea><div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn mint" data-act="doImport">Dodaj</button></div>`)}
+let PENDING=null;
+function offerImport(set){
+  PENDING=set;
+  modal(`<h2>🎁 Nowy zestaw słówek!</h2>${mascot(`Nauczyciel przysłał zestaw „<b>${esc(set.name)}</b>” — ${plural(set.words.length,W_FORMS)}${set.gaps.length?', '+plural(set.gaps.length,S_FORMS):''}.`)}
+  <div class="row end"><button class="btn ghost" data-act="closeModal">Nie teraz</button><button class="btn mint" data-act="acceptImport">Dodaj ✅</button></div>`);
+}
+function addImported(set){const dup=DB.sets.find(s=>s.name===set.name&&s.unit===set.unit);if(dup){Object.assign(dup,{...set,id:dup.id});toast('Zestaw zaktualizowany ✅')}else{DB.sets.push(set);toast('Zestaw dodany ✅')}save()}
+
+/* ================= akcje ================= */
+const A={
+  go:a=>go(a),
+  closeModal,
+  copy:a=>copyText(a),
+  chip:(a,el)=>{el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');sfx.tap()},
+  addProfile:()=>profileForm(null),
+  editProfile:()=>profileForm(P()),
+  saveProfile:a=>{
+    const name=$('#pf-name').value.trim();if(!name)return toast('Napisz swoje imię 🙂');
+    const data={name,age:+($('#pf-age .chip.on')?.dataset.arg||11),avatar:$('#pf-av .chip.on')?.dataset.arg||'🦄'};
+    if(a){Object.assign(DB.profiles.find(p=>p.id===a),data)}else{const p={id:'p'+uid(),...data};DB.profiles.push(p);DB.cur=p.id}
+    save();closeModal();go('home');
+  },
+  pickProfile:a=>{DB.cur=a;save();sfx.tap();go('home')},
+  openSet:a=>{Q=null;go('set',a)},
+  unitTest:a=>startUnitTest(a),
+  startCards:a=>startCards(a,false),
+  startCardsRev:a=>startCards(a,true),
+  openRule:a=>go('rule',a),
+  ruleDone:a=>{const st=sp(a);if(!st.rule){st.rule=true;addStars(3);toast('+3 ⭐')}save();go('set',a)},
+  flip:()=>{L.flipped=!L.flipped;sfx.tap();const f=$('.flip');f&&f.classList.toggle('on',L.flipped);if(L.flipped&&L.reverse)say(getSet(L.setId).words[L.queue[0]].en)},
+  sayWord:a=>say(a),
+  cardKnow:()=>{const s=getSet(L.setId);const w=s.words[L.queue.shift()];sp(s.id).learned[w.en]=true;L.known++;L.flipped=false;sfx.ok();
+    if(!L.queue.length){const st=sp(s.id);if(!st.cards){st.cards=true;addStars(5)}else addStars(2);L.done=true;sfx.win();confetti()}save();render()},
+  cardAgain:()=>{const i=L.queue.shift();L.queue.splice(Math.min(3,L.queue.length),0,i);L.flipped=false;render()},
+  startGame:a=>startGame(a),
+  startTest:a=>startTest(a),
+  pick:a=>{const q=Q.items[Q.i];answer(q.opts[+a].v)},
+  checkType:()=>{const v=$('#type-in').value;if(!v.trim())return toast('Napisz słowo ✏️');answer(v)},
+  hint:()=>{const q=Q.items[Q.i];q.hint=Math.min((q.hint||0)+1,q.a.length-1);q.usedHint=true;const v=$('#type-in')?.value||'';render();const i=$('#type-in');if(i){i.value=v;i.focus()}},
+  tile:a=>{const q=Q.items[Q.i];const t=q.tl.pool[+a];if(t.used)return;t.used=true;q.tl.built.push(+a);sfx.tap();
+    if(q.tl.built.length===q.tl.n){let k=0;const word=q.a.split('').map(c=>c===' '?' ':q.tl.pool[q.tl.built[k++]].ch).join('');answer(word)}else render()},
+  tileBack:()=>{const q=Q.items[Q.i];const i=q.tl.built.pop();if(i!=null)q.tl.pool[i].used=false;render()},
+  next:()=>nextQ(),
+  quitQuiz:()=>{if(Q&&Q.mode==='test'&&!confirm('Wyjść z testu? Wynik się nie zapisze.'))return;const b=Q?.back;Q=null;b?go('set',b):go('home')},
+  fixMistakes:()=>fixMistakes(),
+  pairPick:a=>pairPick(a),
+  pairsAgain:()=>startPairs(PZ.setId),
+  teacher:()=>teacherGate(),
+  teacherExit:()=>{TAUTH=false;go(P()?'home':'profiles')},
+  setPin:()=>{const a=$('#pin1').value.trim(),b=$('#pin2').value.trim();if(a.length<4)return toast('PIN musi mieć co najmniej 4 cyfry');if(a!==b)return toast('Kody PIN się nie zgadzają');DB.settings.pin=a;save();TAUTH=true;closeModal();go('teacher')},
+  checkPin:()=>{if($('#pin').value.trim()===DB.settings.pin){TAUTH=true;closeModal();go('teacher')}else{toast('Zły PIN');$('#pin').value=''}},
+  changePin:()=>{DB.settings.pin='';TAUTH=false;teacherGate()},
+  ttab:a=>{TTAB=a||'sets';go('teacher')},
+  newSet:()=>openEditor(null),
+  newSetPhoto:()=>{openEditor(null);setTimeout(()=>$('#ocr-file')?.click(),60)},
+  editSet:a=>openEditor(getSet(a)),
+  saveSet:()=>saveSet(),
+  shareSet:a=>shareSet(a),
+  delSet:a=>{const s=getSet(a);if(!confirm(`Usunąć zestaw „${s.name}”? Postępy uczniów w tym zestawie też znikną.`))return;DB.sets=DB.sets.filter(x=>x.id!==a);if(s.builtin)DB.deleted.push(a);save();render()},
+  restoreBuiltins:()=>{DB.deleted=[];ensureBuiltins();save();toast('Przywrócono ✅');render()},
+  importDlg:()=>importDlg(),
+  doImport:()=>{try{const s=decodeSet($('#imp').value);closeModal();addImported(s);render()}catch(e){toast('Nie rozpoznano kodu 😕')}},
+  acceptImport:()=>{if(PENDING){addImported(PENDING);PENDING=null}closeModal();render()},
+  testCount:(a,el)=>{DB.settings.testCount=+a;save();A.chip(a,el)},
+  resetProfile:a=>{if(!confirm('Wyzerować wszystkie postępy tego ucznia?'))return;delete DB.progress[a];save();render()},
+  delProfile:a=>{if(!confirm('Usunąć ucznia razem z postępami?'))return;DB.profiles=DB.profiles.filter(p=>p.id!==a);delete DB.progress[a];if(DB.cur===a)DB.cur=null;save();render()},
+  exportAll:()=>{const b=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='slowkowo-kopia.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)},
+  importAll:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.sets)throw 0;if(!confirm('Zastąpić wszystkie dane danymi z kopii?'))return;DB={...defaultDB(),...d};save();toast('Przywrócono ✅');render()}catch(e){toast('Ten plik nie pasuje')}};i.click()},
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
+  const f=A[el.dataset.act];if(f){e.preventDefault();f(el.dataset.arg,el)}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='ocr-file'&&e.target.files.length){runOCR([...e.target.files]);e.target.value=''}
+  if(e.target.dataset.set){DB.settings[e.target.dataset.set]=e.target.checked;save()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='ed-words'||e.target.id==='ed-gaps')updateEdCount()});
+document.addEventListener('keydown',e=>{
+  if($('#overlay')){if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.tagName==='INPUT'){const b=$('#overlay .btn.grape,#overlay .btn.mint');b&&b.click()}return}
+  if(VIEW.name==='quiz'&&Q){
+    const q=Q.items[Q.i];
+    if(Q.state&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return nextQ()}
+    if(!Q.state&&q.opts&&/^[1-4]$/.test(e.key)&&q.opts[+e.key-1])return answer(q.opts[+e.key-1].v);
+    if(!Q.state&&q.type==='type'&&e.key==='Enter'&&e.target.id==='type-in')return A.checkType();
+    if(!Q.state&&q.type==='tiles'){if(e.key==='Backspace')return A.tileBack();const i=q.tl.pool.findIndex(t=>!t.used&&t.ch===e.key.toLowerCase());if(i>=0)A.tile(String(i))}
+  }
+  if(VIEW.name==='cards'&&L&&!L.done){if(e.key===' '){e.preventDefault();A.flip()}if(e.key==='ArrowRight')A.cardKnow();if(e.key==='ArrowLeft')A.cardAgain()}
+});
+
+/* ================= start ================= */
+VIEW={name:P()?'home':'profiles'};
+render();
+(function checkHashImport(){
+  const m=location.hash.match(/import=([A-Za-z0-9_\-]+)/);if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  try{offerImport(decodeSet(m[1]))}catch(e){toast('Link do zestawu jest uszkodzony 😕')}
+})();
+</script>
+</body>
+</html>
