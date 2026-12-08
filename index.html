@@ -643,6 +643,9 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){if(!sav
    Tylko na urządzeniu nauczycielki/rodzica dziecko widzi strzałkę powrotu do panelu. */
 if(!DB.role){if(DB.adultDevice||sessionStorage.getItem('gry_adult'))DB.role='teacher';else if(DB.kid)DB.role='kid'}
 delete DB.adultDevice;
+/* teacherUsed: na tym urządzeniu nauczycielka naprawdę pracowała (tworzyła linki, dzieci, zestawy).
+   Samo otwarcie adresu strony tego nie ustawia — wtedy ostatni otwarty link (dziecka/rodzica) decyduje, czyje to urządzenie. */
+if(DB.teacherUsed==null){const realKids=DB.profiles.filter(p=>!(p.id==='p-uczennica'&&!p.linked&&!(p.only||[]).length));DB.teacherUsed=DB.role==='teacher'&&(!DB.lastKid||realKids.length>1||DB.accounts.some(a=>a.role==='parent')||DB.sets.some(s=>!s.builtin&&!DB.profiles.some(p=>p.linked&&(p.only||[]).includes(s.id)))||!!(DB.accounts.find(a=>a.role==='teacher')||{}).ph)}
 function hashPass(s){let h=2166136261;for(const c of 'gryzek:'+s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return 'h'+(h>>>0).toString(36)}
 DB.accounts.forEach(a=>{if(a.pass){a.ph=hashPass(a.pass)}delete a.pass;if(a.role==='parent'&&!Array.isArray(a.kids))a.kids=DB.profiles.filter(p=>p.owner===a.id).map(p=>p.id)});
 save();
@@ -740,7 +743,8 @@ const THEMES=[
 let ADULT=sessionStorage.getItem('gry_adult')||null;
 const A_=()=>DB.accounts.find(a=>a.id===ADULT);
 const ADULT_VIEWS=['login','broken','adult','edit','assign'];
-const adultDevice=()=>!!DB.role&&DB.role!=='kid';
+const adultDevice=()=>!!DB.teacherUsed||(!!DB.role&&DB.role!=='kid');
+function markTeacher(){if(isTeacher()&&!DB.teacherUsed){DB.teacherUsed=true;DB.role='teacher';save()}}
 function applyTheme(){let t;if(ADULT_VIEWS.includes(VIEW.name)||!P())t=A_()?.theme||'neutralny';else t=P().theme||'kolorowy';document.documentElement.dataset.theme=t}
 function themePicker(forAdult){
   const cur=forAdult?(A_()?.theme||'neutralny'):(P()?.theme||'kolorowy');
@@ -765,9 +769,9 @@ function afterRender(){const h=afterHooks;afterHooks=[];h.forEach(f=>f())}
 
 /* ================= wejście do panelu ================= */
 /* konto „tego urządzenia”: nauczycielka, a na telefonie rodzica — rodzic */
-function ownAccount(){if(DB.role==='parent'){const ps=DB.accounts.filter(a=>a.role==='parent');if(ps.length)return ps[ps.length-1]}return DB.accounts.find(a=>a.role==='teacher')}
+function ownAccount(){if(!DB.teacherUsed&&(DB.role==='parent'||DB.role==='kid')){const ps=DB.accounts.filter(a=>a.role==='parent');if(ps.length)return ps[ps.length-1]}return DB.accounts.find(a=>a.role==='teacher')}
 function openPanel(acc){acc=acc||ownAccount();PREVIEW=false;if(acc.ph){go('login',acc.id);return}signIn(acc)}
-function signIn(acc){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);if(!DB.role)DB.role=acc.role;save();closeModal();PREVIEW=false;TTAB='kids';go('adult')}
+function signIn(acc){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);if(!DB.role)DB.role=acc.role;if(acc.role==='teacher'&&acc.ph)DB.teacherUsed=true;save();closeModal();PREVIEW=false;TTAB='kids';go('adult')}
 function vLogin(id){
   const acc=DB.accounts.find(a=>a.id===id)||ownAccount();
   afterHooks.push(()=>$('#lp')?.focus());
@@ -1179,7 +1183,7 @@ function saveSet(){
   if(!w.length&&!g.length)return toast('Dodaj chociaż kilka słówek');
   const data={name,unit,icon:$('#ed-icon').value.trim()||'📘',words:w,gaps:g,rule:$('#ed-rule')?$('#ed-rule').value.trim():ED.rule};
   if(ED.id){const s=getSet(ED.id);Object.assign(s,data)}else DB.sets.push({id:'s'+uid(),ruleHTML:'',...data});
-  save();toast('Zapisano ✅');TTAB='topics';go('adult');
+  markTeacher();save();toast('Zapisano ✅');TTAB='topics';go('adult');
 }
 
 /* OCR */
@@ -1246,7 +1250,7 @@ async function kidLink(pid){
   const sets=p.only.map(getSet).filter(Boolean);
   const b=sets.filter(isBuiltinIntact).map(s=>s.id);
   const payload={p:{id:p.id,n:p.name,a:p.age,v:p.avatar,t:p.theme||'kolorowy'},b,c:sets.filter(s=>!b.includes(s.id)).map(setPayload),r:DB.rewards.map(r=>[r.id,r.icon,r.name,r.cost]),ru:DB.rules};
-  const link=appURL()+'#dziecko='+await packObj(payload);
+  markTeacher();const link=appURL()+'?d='+await packObj(payload);
   linkModal(`🔗 Link dla: ${esc(p.avatar)} ${esc(p.name)}`,`To jest „klucz” dziecka — bez loginu i hasła. Wyślij go na telefon dziecka albo niech zeskanuje kod QR. Tematy: ${[...new Set(sets.map(topicOf))].map(esc).join(', ')}.`,link,'Dziecko może zeskanować ten kod aparatem telefonu 📱');
 }
 const setPayload=s=>({id:s.id,n:s.name,u:s.unit,i:s.icon,w:wordsToText(s.words),g:gapsToText(s.gaps),r:s.rule||'',h:s.ruleHTML==='@grammar'?1:0});
@@ -1266,7 +1270,7 @@ async function parentLink(aid){
   const kids=a.kids.map(id=>DB.profiles.find(p=>p.id===id)).filter(Boolean);
   const b=DB.sets.filter(isBuiltinIntact).map(s=>s.id);
   const payload={pa:{id:a.id,n:a.name,h:a.ph||''},k:kids.map(p=>({id:p.id,n:p.name,a:p.age,v:p.avatar,t:p.theme||'kolorowy',o:Array.isArray(p.only)?p.only:[]})),b,c:DB.sets.filter(s=>!b.includes(s.id)).map(setPayload),r:DB.rewards.map(r=>[r.id,r.icon,r.name,r.cost]),ru:DB.rules};
-  const link=appURL()+'#rodzic='+await packObj(payload);
+  markTeacher();const link=appURL()+'?r='+await packObj(payload);
   linkModal(`👨‍👩‍👧 Link dla rodzica: ${esc(a.name)}`,`Wyślij ten link rodzicowi. Po otwarciu rodzic od razu jest na swoim koncie i widzi tylko: ${kids.map(p=>esc(p.avatar+' '+p.name)).join(', ')}. ${a.ph?'Konto ma hasło — przekaż je rodzicowi osobno.':'Konto nie ma hasła (rodzic może je ustawić sam).'} Gdy dodasz nowe tematy, wyślij link jeszcze raz.`,link,'Rodzic może zeskanować ten kod aparatem telefonu 📱');
 }
 function applySets(bIds,customs){
@@ -1343,7 +1347,7 @@ const A={
     const data={name,age:+($('#pf-age .chip.on')?.dataset.arg||11),avatar:$('#pf-av .chip.on')?.dataset.arg||'🦊'};
     closeModal();
     if(a){Object.assign(DB.profiles.find(p=>p.id===a),data);save();render()}
-    else{const p={id:'p'+uid(),...data,owner:ADULT,only:[],theme:'kolorowy'};DB.profiles.push(p);save();ASSIGN=null;go('assign',p.id)}
+    else{const p={id:'p'+uid(),...data,owner:ADULT,only:[],theme:'kolorowy'};DB.profiles.push(p);markTeacher();save();ASSIGN=null;go('assign',p.id)}
   },
   delKid:a=>{const p=DB.profiles.find(x=>x.id===a);if(!confirm(`Usunąć konto „${p.name}” razem z postępami?`))return;DB.profiles=DB.profiles.filter(x=>x.id!==a);DB.accounts.forEach(x=>{if(x.role==='parent')x.kids=x.kids.filter(k=>k!==a)});DB.accounts=DB.accounts.filter(x=>x.role!=='parent'||x.kids.length);delete DB.progress[a];if(DB.cur===a)DB.cur=null;save();render()},
   assignKid:a=>{ASSIGN=null;go('assign',a)},
@@ -1439,27 +1443,29 @@ window.addEventListener('hashchange',()=>{if(/dziecko=|uczen=|rodzic=|dorosly|na
 
 /* ================= start ================= */
 (async function start(){
-  const h=location.hash;
-  const k=h.match(/(?:dziecko|uczen)=([A-Za-z0-9_\-]+)/);
-  const r=h.match(/rodzic=([A-Za-z0-9_\-]+)/);
+  const h=location.hash,qs=new URLSearchParams(location.search);
+  const fromQ=(n,re)=>{const v=qs.get(n);if(v&&/^[A-Za-z0-9_\-]+$/.test(v))return [null,v];return h.match(re)};
+  const k=fromQ('d',/(?:dziecko|uczen)=([A-Za-z0-9_\-]+)/);
+  const r=fromQ('r',/rodzic=([A-Za-z0-9_\-]+)/);
   if(r){
-    history.replaceState(null,'',location.pathname+location.search);
-    try{const acc=await applyParentLink(r[1]);if(!DB.role)DB.role='parent';save();openPanel(acc);toast(`Witaj, ${acc.name}! 👋`)}
+    history.replaceState(null,'',location.pathname);
+    try{const acc=await applyParentLink(r[1]);if(!DB.teacherUsed)DB.role='parent';save();openPanel(acc);toast(`Witaj, ${acc.name}! 👋`)}
     catch(e){VIEW={name:'broken'};render()}
     return;
   }
   if(k){
     VIEW={name:'home'};
+    if(!DB.teacherUsed){DB.role='kid';ADULT=null;sessionStorage.removeItem('gry_adult')}
     if(DB.lastKid!==k[1]){
-      try{const p=await applyKidLink(k[1]);DB.lastKid=k[1];if(!DB.role)DB.role='kid';save();render();toast(`Cześć, ${p.name}! 👋`);return}
+      try{const p=await applyKidLink(k[1]);DB.lastKid=k[1];save();render();toast(`Cześć, ${p.name}! 👋`);return}
       catch(e){VIEW={name:'broken'};render();return}
     }
     DB.cur=DB.kid;save();render();return;
   }
   /* awaryjne wejście dorosłego na telefonie dziecka */
   if(/dorosly|nauczyciel/.test(h)){history.replaceState(null,'',location.pathname+location.search);if(ADULT&&A_())go('adult');else openPanel();return}
-  if(ADULT&&A_()){VIEW={name:'adult'};render()}
-  else if(DB.role==='kid'&&DB.kid){DB.cur=DB.kid;VIEW={name:P()?'home':'kids'};render()}
+  if(DB.role==='kid'&&DB.kid&&!DB.teacherUsed){ADULT=null;sessionStorage.removeItem('gry_adult');DB.cur=DB.kid;VIEW={name:P()?'home':'kids'};render()}
+  else if(ADULT&&A_()){VIEW={name:'adult'};render()}
   else openPanel();
   const m=h.match(/import=([A-Za-z0-9_\-]+)/);
   if(m){history.replaceState(null,'',location.pathname+location.search);try{offerImport(decodeSet(m[1]))}catch(e){toast('Link do zestawu jest uszkodzony 😕')}}
