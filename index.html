@@ -769,7 +769,7 @@ function afterRender(){const h=afterHooks;afterHooks=[];h.forEach(f=>f())}
 
 /* ================= wejście do panelu ================= */
 /* konto „tego urządzenia”: nauczycielka, a na telefonie rodzica — rodzic */
-function ownAccount(){if(!DB.teacherUsed&&(DB.role==='parent'||DB.role==='kid')){const ps=DB.accounts.filter(a=>a.role==='parent');if(ps.length)return ps[ps.length-1]}return DB.accounts.find(a=>a.role==='teacher')}
+function ownAccount(){if(!DB.teacherUsed&&DB.role==='parent'){const ps=DB.accounts.filter(a=>a.role==='parent');if(ps.length)return ps[ps.length-1]}return DB.accounts.find(a=>a.role==='teacher')}
 function openPanel(acc){acc=acc||ownAccount();PREVIEW=false;if(acc.ph){go('login',acc.id);return}signIn(acc)}
 function signIn(acc){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);if(!DB.role)DB.role=acc.role;if(acc.role==='teacher'&&acc.ph)DB.teacherUsed=true;save();closeModal();PREVIEW=false;TTAB='kids';go('adult')}
 function vLogin(id){
@@ -1464,8 +1464,9 @@ window.addEventListener('hashchange',()=>{if(/dziecko=|uczen=|rodzic=|dorosly|na
   }
   /* awaryjne wejście dorosłego na telefonie dziecka */
   if(/dorosly|nauczyciel/.test(h)){history.replaceState(null,'',location.pathname+location.search);if(ADULT&&A_())go('adult');else openPanel();return}
-  if(DB.role==='kid'&&DB.kid&&!DB.teacherUsed){ADULT=null;sessionStorage.removeItem('gry_adult');DB.cur=DB.kid;VIEW={name:P()?'home':'kids'};render()}
-  else if(ADULT&&A_()){VIEW={name:'adult'};render()}
+  /* główny adres (bez ?d= / ?r=) zawsze otwiera panel: nauczycielki, a na telefonie rodzica — rodzica.
+     Konto ucznia otwiera się tylko jego linkiem. */
+  if(ADULT&&A_()){VIEW={name:'adult'};render()}
   else openPanel();
   const m=h.match(/import=([A-Za-z0-9_\-]+)/);
   if(m){history.replaceState(null,'',location.pathname+location.search);try{offerImport(decodeSet(m[1]))}catch(e){toast('Link do zestawu jest uszkodzony 😕')}}
