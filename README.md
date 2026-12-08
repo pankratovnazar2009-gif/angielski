@@ -21,11 +21,9 @@ Gryzek to włochaty potworek, który zjada angielskie słówka. Aplikacja to jed
 
 1. Karty ze słówkami.
 2. Gry: wybór tłumaczenia, pary, układanie z literek, pisanie, gramatyka.
-
-Aplikacja działa bez dźwięku (bez syntezatora wymowy i sygnałów).
 3. Test z oceną od 1 do 6. Jest też „Wielki test” z całego tematu.
 
-Dzieci poniżej 10 lat mają łatwiejszy tryb.
+Dzieci poniżej 10 lat mają łatwiejszy tryb. Aplikacja działa bez dźwięku (bez syntezatora wymowy i sygnałów).
 
 ## Punkty i nagrody
 
