@@ -639,6 +639,8 @@ ensureBuiltins();
 if(!DB.seeded&&!DB.kid&&!/(dziecko|uczen)=/.test(location.hash)){DB.profiles.push({id:'p-uczennica',name:'Uczennica',age:11,avatar:'🦊',owner:'teacher',only:[],theme:'kolorowy'});DB.seeded=true}
 let saveWarned=false;
 function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){if(!saveWarned){saveWarned=true;toast('⚠️ Przeglądarka nie pozwala zapisać postępów')}}}
+/* urządzenie dorosłego: tu ktoś logował się jako nauczycielka/rodzic — tylko wtedy dziecko widzi strzałkę powrotu */
+if(DB.adultDevice==null)DB.adultDevice=!!(sessionStorage.getItem('gry_adult')||DB.accounts.some(a=>a.role==='parent')||DB.profiles.some(p=>p.owner&&p.owner!=='link'&&Array.isArray(p.only)&&p.only.length));
 save();
 
 const P=()=>DB.profiles.find(p=>p.id===DB.cur);
@@ -769,7 +771,7 @@ function vLanding(){
 function vKids(){
   const kids=DB.profiles.filter(p=>p.linked);
   return `<header class="hero">${gryzek('happy')}<h1 class="logo-text onbg-h">Gry<span>zek</span></h1></header>
-  <div class="row" style="margin:0 0 8px"><button class="btn ghost small" data-act="toLanding">← Nauczycielka / rodzic</button></div>
+  ${DB.adultDevice?`<div class="row" style="margin:0 0 8px"><button class="btn ghost small" data-act="toLanding">← Nauczycielka / rodzic</button></div>`:''}
   <h2 class="center onbg-h">Kto się dziś uczy?</h2>
   <div class="profiles">${kids.map(p=>`<button class="profile card" data-act="pickKid" data-arg="${p.id}"><span class="av">${esc(p.avatar)}</span><b>${esc(p.name)}</b><span class="pill gold">⭐ ${balance(p.id)}</span></button>`).join('')}</div>`;
 }
@@ -783,7 +785,7 @@ function parentDlg(){
   <div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn c2" data-act="createParent">Utwórz konto</button></div>`);
 }
 function loginAs(acc){
-  if(!acc.pass){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);closeModal();TTAB='kids';go('adult');return}
+  if(!acc.pass){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);DB.adultDevice=true;save();closeModal();TTAB='kids';go('adult');return}
   modal(`<h2>🔒 ${esc(acc.name)}</h2><label class="lbl" for="lp">Hasło</label><input id="lp" class="inp" type="password"><div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn c5" data-act="checkPass" data-arg="${acc.id}">Wejdź</button></div>`);
 }
 
@@ -812,7 +814,7 @@ function vHome(){
   const greet=groups.length?(isEasy()?`Cześć, ${esc(p.name)}! Mniam, jestem głodny słówek! Co dziś zjadamy? 😋`:`Cześć, ${esc(p.name)}! Najpierw karty, potem gry i test. Za każdą dobrą odpowiedź dostajesz ⭐!`):`Cześć, ${esc(p.name)}! Twoja nauczycielka jeszcze nie wybrała tematów. Zajrzyj później 🙂`;
   const canSwitch=DB.kid&&DB.profiles.filter(x=>x.linked).length>1;
   return `${PREVIEW?`<div class="banner">👀 Podgląd konta ucznia<span class="grow"></span><button class="btn ghost small" data-act="endPreview">← Panel</button></div>`:''}
-  <div class="topbar">${PREVIEW?'':`<button class="btn ghost back" data-act="toLanding" aria-label="Wstecz do wyboru konta" title="Konto nauczycielki / rodzica">←</button>`}<button class="me" data-act="noop"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill gold">⭐ ${balance()}</span>${pp.streak?`<span class="pill">🔥 ${pp.streak}</span>`:''}${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="kids" aria-label="Zmień ucznia">👥</button>`:''}</div>
+  <div class="topbar">${PREVIEW||!DB.adultDevice?'':`<button class="btn ghost back" data-act="toLanding" aria-label="Wstecz do wyboru konta" title="Konto nauczycielki / rodzica">←</button>`}<button class="me" data-act="noop"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill gold">⭐ ${balance()}</span>${pp.streak?`<span class="pill">🔥 ${pp.streak}</span>`:''}${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="kids" aria-label="Zmień ucznia">👥</button>`:''}</div>
   ${mascot(greet,groups.length?'happy':'wow')}
   <div class="quick"><button class="btn c7" data-act="go" data-arg="shop"><span>🎁</span>Nagrody</button><button class="btn c5" data-act="go" data-arg="awards"><span>🏅</span>Odznaki</button><button class="btn c3" data-act="go" data-arg="awards"><span>📒</span>Oceny</button><button class="btn c2" data-act="kidTheme"><span>🎨</span>Wygląd</button></div>
   ${groups.map(([u,sets])=>{const ut=pp.units[u];return `<section class="unit"><div class="unit-head"><h2 class="onbg-h">${esc(u)}</h2>${sets.length>1?`<button class="btn c5 small" data-act="unitTest" data-arg="${esc(u)}">🏆 Wielki test${ut&&ut.best!=null?' · '+ut.best+'%':''}</button>`:''}</div>
@@ -1289,8 +1291,8 @@ const A={
   enterTeacher:()=>loginAs(DB.accounts.find(a=>a.role==='teacher')),
   parentDlg:()=>parentDlg(),
   enterParent:a=>loginAs(DB.accounts.find(x=>x.id===a)),
-  createParent:()=>{const name=$('#np-name').value.trim();if(!name)return toast('Wpisz imię lub nazwę konta');const acc={id:'a'+uid(),role:'parent',name,pass:$('#np-pass').value,theme:'neutralny'};DB.accounts.push(acc);save();ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);closeModal();TTAB='kids';go('adult');toast('Konto utworzone ✅')},
-  checkPass:a=>{const acc=DB.accounts.find(x=>x.id===a);if($('#lp').value===acc.pass){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);closeModal();TTAB='kids';go('adult')}else{toast('Złe hasło');$('#lp').value=''}},
+  createParent:()=>{const name=$('#np-name').value.trim();if(!name)return toast('Wpisz imię lub nazwę konta');const acc={id:'a'+uid(),role:'parent',name,pass:$('#np-pass').value,theme:'neutralny'};DB.accounts.push(acc);save();ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);DB.adultDevice=true;save();closeModal();TTAB='kids';go('adult');toast('Konto utworzone ✅')},
+  checkPass:a=>{const acc=DB.accounts.find(x=>x.id===a);if($('#lp').value===acc.pass){ADULT=acc.id;sessionStorage.setItem('gry_adult',ADULT);DB.adultDevice=true;save();closeModal();TTAB='kids';go('adult')}else{toast('Złe hasło');$('#lp').value=''}},
   logout:()=>{ADULT=null;sessionStorage.removeItem('gry_adult');PREVIEW=false;go(DB.kid&&DB.profiles.some(p=>p.linked)?'landing':'landing')},
   backToKid:()=>{DB.cur=DB.kid;save();go(P()?'home':'kids')},
   pickKid:a=>{DB.cur=a;DB.kid=a;save();go('home')},
