@@ -1731,6 +1731,8 @@ window.addEventListener('hashchange',()=>{if(/dziecko=|uczen=|rodzic=|dorosly|na
   if(MODE==='staff')return startStaff();
   if(MODE==='kid')return startKid();
   if(MODE==='parent')return startParent();
+  /* tryb awaryjny (serwer bez bazy): gdy baza już działa — od razu wracamy do wspólnego kabinetu */
+  if(NOSTORE)api('status').then(()=>{sessionStorage.removeItem('gry_nostore');location.reload()}).catch(()=>{});
   const h=location.hash,qs=new URLSearchParams(location.search);
   const fromQ=(n,re)=>{const v=qs.get(n);if(v&&/^[A-Za-z0-9_\-]+$/.test(v))return [null,v];return h.match(re)};
   const k=fromQ('d',/(?:dziecko|uczen)=([A-Za-z0-9_\-]+)/);
