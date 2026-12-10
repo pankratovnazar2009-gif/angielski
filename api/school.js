@@ -4,8 +4,10 @@
 const crypto = require('crypto');
 const fs = require('fs');
 
-const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+/* Vercel może dodać własny prefiks (np. STORAGE_KV_REST_API_URL) — szukamy po końcówce nazwy */
+const envEnd = (...ends) => { for (const e of ends) { const k = Object.keys(process.env).find(n => n === e || n.endsWith('_' + e)); if (k && process.env[k]) return process.env[k]; } return ''; };
+const R_URL = envEnd('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL', 'REDIS_REST_URL');
+const R_TOK = envEnd('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'REDIS_REST_TOKEN');
 const FILE = process.env.GRYZEK_FILE;
 
 /* ---------- magazyn ---------- */
@@ -272,7 +274,7 @@ function send(res, code, obj) {
 module.exports = async function handler(req, res) {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
-    if (!store.ok()) return send(res, 503, { error: 'Serwer nie ma jeszcze bazy danych (Upstash Redis).', noStorage: true });
+    if (!store.ok()) return send(res, 503, { error: 'Serwer nie ma jeszcze bazy danych (Upstash Redis).', noStorage: true, envNames: Object.keys(process.env).filter(n => /KV|REDIS|UPSTASH/i.test(n)) });
     const b = await readBody(req);
     const f = actions[b.action];
     if (!f) return send(res, 400, { error: 'Nieznana akcja' });
