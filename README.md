@@ -1,42 +1,47 @@
 # Gryzek 😋 — angielskie słówka dla dzieci
 
-Gryzek to włochaty potworek, który zjada angielskie słówka. Aplikacja to jeden plik `index.html`, bez serwera i bez instalacji.
+Gryzek to włochaty potworek, który zjada angielskie słówka. Strona to `index.html`, a wspólne dane trzyma mały serwer `api/school.js` (Vercel Function + Upstash Redis). Z każdego urządzenia widać ten sam kabinet.
 
 ## Kto co robi
 
-- **Nauczycielka**: strona od razu otwiera jej panel (hasło nieobowiązkowe, w Ustawieniach).
-  - Dodaje dzieci, wybiera im tematy i tworzy osobisty **link dla dziecka** z kodem QR.
-  - Przy dziecku dodaje **rodzica** („➕ Rodzic”) i wysyła mu **link dla rodzica**.
-  - Tworzy i edytuje zestawy słówek: ręcznie, z listy albo ze zdjęcia.
-- **Rodzic** wchodzi swoim linkiem (hasło nieobowiązkowe). Widzi tylko swoje dziecko, wybiera mu tematy z bazy nauczycielki i robi link dla dziecka.
-- **Dziecko** nie ma loginu. Jego kluczem jest link. Widzi tylko swoje konto, bez drogi do panelu dorosłych.
+- **Administrator** wchodzi na główny adres → „🛠️ Administrator” → PIN.
+  - W zakładce „🛠️ Admin” dodaje nauczycielki, ustawia i zmienia im PIN-y (same cyfry, 4–8).
+  - Widzi wszystkie dzieci i może przypisać dziecko do nauczycielki.
+- **Nauczycielka** wchodzi na główny adres → „👩‍🏫 Nauczycielka” → swój PIN.
+  - Dodaje dzieci, wybiera im tematy i wysyła każdemu jego **link** (z kodem QR).
+  - Przy dziecku dodaje **rodzica** („➕ Rodzic”) i wysyła mu link rodzica.
+  - Tworzy i edytuje zestawy słówek: ręcznie, z listy albo ze zdjęcia. Baza tematów jest wspólna.
+  - Postępy i wyniki dzieci widzi od razu („📊 Wyniki”).
+- **Rodzic** wchodzi swoim linkiem (PIN nieobowiązkowy). Widzi tylko swoje dziecko i wybiera mu tematy z bazy.
+- **Dziecko** nie ma loginu ani PIN-u. Jego kluczem jest link. Link działa zawsze: nowe tematy dziecko widzi od razu.
 
 ## Tematy
 
-- Każdy zestaw ma obowiązkowy **temat** (np. „Unit 3”, „Zwierzęta”), żeby materiał można było później wybrać zamiast robić go od nowa.
+- Każdy zestaw ma obowiązkowy **temat** (np. „Unit 3”, „Zwierzęta”).
 - Nowe dziecko nie dostaje tematów automatycznie. Aplikacja tylko proponuje „Unit 3”.
 - Słówka edytuje się wiersz po wierszu: ✕ usuwa słówko, „➕ Dodaj słówko” dodaje nowe.
 
 ## Nauka
 
 1. Karty ze słówkami.
-2. Gry: wybór tłumaczenia, pary, układanie z literek, pisanie, gramatyka.
+2. Gry: wybór tłumaczenia, pary, układanie z literek, pisanie, gramatyka. Przy zestawie dziecko wybiera, ile słówek ma gra: 4, 8, 12, 16 albo wszystkie. Domyślną liczbę ustawia nauczycielka w Ustawieniach.
 3. Test z oceną od 1 do 6. Jest też „Wielki test” z całego tematu.
 
-Dzieci poniżej 10 lat mają łatwiejszy tryb. Aplikacja działa bez dźwięku (bez syntezatora wymowy i sygnałów).
+Dzieci poniżej 10 lat mają łatwiejszy tryb. Aplikacja działa bez dźwięku.
 
 ## Punkty i nagrody
 
 - ⭐ za każdą dobrą odpowiedź, bonus za test na 100%, za każdy dzień nauki i za odznaki.
 - Dziecko wymienia punkty w **sklepie nagród** i dostaje kod do pokazania nauczycielce.
-- Nauczycielka sama zmienia nagrody, ich ceny i zasady punktów. Trafiają one do dziecka razem z linkiem.
+- Nauczycielka zmienia nagrody, ich ceny i zasady punktów. Dzieci widzą zmiany od razu.
 
 ## Wygląd
 
 Do wyboru jest 5 motywów: Kolorowy, Kopalnia (pikselowy), Tor przeszkód (klocki), Neonowa arena i Spokojny (neutralny).
 
-## Ważne
+## Serwer
 
-- Dane są zapisane w przeglądarce danego urządzenia. Nie ma synchronizacji między telefonami.
-- Wyniki dziecko wysyła przyciskiem „📤 Wyślij wynik”.
-- Żeby linki działały na telefonach, strona musi być w internecie (np. GitHub Pages).
+- Vercel → projekt → **Storage** → **Upstash for Redis** (darmowy plan) → podłączyć do projektu → Redeploy. Funkcja czyta `KV_REST_API_URL` i `KV_REST_API_TOKEN` (albo `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`).
+- Przy pierwszym wejściu na główny adres strona prosi o PIN administratora.
+- Dopóki serwer nie ma bazy, główny adres działa jak dawniej (dane tylko na tym urządzeniu). Stare linki `?d=` / `?r=` też dalej działają.
+- Dane sprzed serwera: zaloguj się na urządzeniu, na którym były, i kliknij „📦 Przenieś na serwer”. Potem wyślij dzieciom nowe linki — ich postępy z telefonu przeniosą się same.

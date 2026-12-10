@@ -1,0 +1,286 @@
+/* Gryzek — wspólny serwer (Vercel Function).
+   Jeden dokument szkoły (nauczycielki, dzieci, rodzice, zestawy, nagrody) + osobny postęp każdego dziecka.
+   Magazyn: Upstash Redis (KV_REST_API_URL / KV_REST_API_TOKEN), lokalnie plik JSON (GRYZEK_FILE). */
+const crypto = require('crypto');
+const fs = require('fs');
+
+const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const FILE = process.env.GRYZEK_FILE;
+
+/* ---------- magazyn ---------- */
+async function redis(...args) {
+  const r = await fetch(R_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + R_TOK, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j.result;
+}
+function fileRead() { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { return {}; } }
+const store = {
+  ok: () => !!(R_URL && R_TOK) || !!FILE,
+  async get(k) {
+    if (R_URL) { const v = await redis('GET', k); return v == null ? null : JSON.parse(v); }
+    const d = fileRead(); return d[k] == null ? null : d[k];
+  },
+  async set(k, v) {
+    if (R_URL) return redis('SET', k, JSON.stringify(v));
+    const d = fileRead(); d[k] = v; fs.writeFileSync(FILE, JSON.stringify(d));
+  },
+  async del(k) {
+    if (R_URL) return redis('DEL', k);
+    const d = fileRead(); delete d[k]; fs.writeFileSync(FILE, JSON.stringify(d));
+  },
+  async incr(k, ttl) {
+    if (R_URL) { const n = await redis('INCR', k); if (n === 1) await redis('EXPIRE', k, ttl); return n; }
+    const d = fileRead(); const e = d[k] && d[k].exp > Date.now() ? d[k] : { n: 0, exp: Date.now() + ttl * 1000 }; e.n++; d[k] = e; fs.writeFileSync(FILE, JSON.stringify(d)); return e.n;
+  },
+};
+const K_SCHOOL = 'gry:school', kProg = id => 'gry:prog:' + id, kFail = ip => 'gry:fail:' + ip;
+
+/* ---------- pomocnicze ---------- */
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const pinOk = p => typeof p === 'string' && /^\d{4,8}$/.test(p);
+const tokOk = t => typeof t === 'string' && /^[A-Za-z0-9]{8,40}$/.test(t);
+const idOk = t => typeof t === 'string' && /^[A-Za-z0-9_\-]{1,40}$/.test(t);
+const newId = p => p + crypto.randomBytes(5).toString('hex');
+function eqHash(a, b) { if (!a || !b || a.length !== b.length) return false; return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b)); }
+class HttpErr extends Error { constructor(code, msg, extra) { super(msg); this.code = code; this.extra = extra; } }
+const fail = (code, msg, extra) => { throw new HttpErr(code, msg, extra); };
+
+function emptySchool() {
+  return { v: 1, salt: crypto.randomBytes(16).toString('hex'), admin: { pinHash: '' }, teachers: [], parents: [], profiles: [], sets: [], deleted: [], rewards: null, rules: null, settings: null, updated: Date.now() };
+}
+async function loadSchool() { return (await store.get(K_SCHOOL)) || emptySchool(); }
+async function saveSchool(s) { s.updated = Date.now(); await store.set(K_SCHOOL, s); }
+const hashPin = (s, pin) => sha(s.salt + ':' + pin);
+
+async function checkPin(s, req, hash, pin) {
+  const ip = String((req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || 'local').split(',')[0].trim();
+  if (!pinOk(pin)) fail(401, 'Zły PIN');
+  if (eqHash(hash, hashPin(s, pin))) return;
+  const n = await store.incr(kFail(ip), 900);
+  await new Promise(r => setTimeout(r, 400));
+  if (n >= 10) fail(429, 'Za dużo prób. Spróbuj za 15 minut.');
+  fail(401, 'Zły PIN');
+}
+/* kto pyta: administrator albo nauczycielka */
+async function staff(s, req, b) {
+  if (b.role === 'admin') {
+    if (!s.admin.pinHash) fail(409, 'Najpierw ustaw PIN administratora');
+    await checkPin(s, req, s.admin.pinHash, b.pin);
+    return { role: 'admin', id: 'admin', name: 'Administrator' };
+  }
+  if (b.role === 'teacher') {
+    const t = s.teachers.find(x => x.id === b.id);
+    if (!t) fail(404, 'Nie ma takiej nauczycielki');
+    await checkPin(s, req, t.pinHash, b.pin);
+    return { role: 'teacher', id: t.id, name: t.name };
+  }
+  fail(400, 'Brak roli');
+}
+const pubParent = p => ({ id: p.id, name: p.name, kids: p.kids || [], token: p.token, owner: p.owner, hasPin: !!p.pinHash });
+async function progressOf(ids) {
+  const out = {};
+  await Promise.all(ids.map(async id => { const p = await store.get(kProg(id)); if (p) out[id] = p; }));
+  return out;
+}
+/* widok dla zalogowanej osoby: administrator widzi wszystko, nauczycielka — swoje dzieci i wspólną bazę */
+async function staffView(s, who) {
+  const mine = x => who.role === 'admin' || x.owner === who.id;
+  const profiles = s.profiles.filter(mine);
+  return {
+    me: who,
+    teachers: s.teachers.map(t => ({ id: t.id, name: t.name })),
+    profiles, parents: s.parents.filter(p => mine(p) || (p.kids || []).some(k => profiles.some(x => x.id === k))).map(pubParent),
+    sets: s.sets, deleted: s.deleted, rewards: s.rewards, rules: s.rules, settings: s.settings,
+    progress: await progressOf(profiles.map(p => p.id)),
+    updated: s.updated,
+  };
+}
+function cleanProfile(p, owner) {
+  if (!p || !idOk(p.id) || !tokOk(p.token)) return null;
+  return { id: p.id, name: String(p.name || '').slice(0, 30), age: +p.age || 11, avatar: String(p.avatar || '🦊').slice(0, 8), theme: String(p.theme || 'kolorowy').slice(0, 20), only: Array.isArray(p.only) ? p.only.filter(idOk).slice(0, 300) : [], owner, token: p.token };
+}
+function findKid(s, id, t) {
+  const p = s.profiles.find(x => x.id === id);
+  if (!p || !tokOk(t) || !eqHash(sha(p.token), sha(t))) fail(404, 'Link jest nieaktualny. Poproś o nowy.');
+  return p;
+}
+function kidPack(s, p) {
+  return { profile: { id: p.id, name: p.name, age: p.age, avatar: p.avatar, theme: p.theme, only: p.only }, sets: s.sets.filter(x => p.only.includes(x.id)), rewards: s.rewards, rules: s.rules, settings: s.settings };
+}
+
+/* ---------- akcje ---------- */
+const actions = {
+  async status(s) {
+    return { ready: true, hasAdmin: !!s.admin.pinHash, teachers: s.teachers.map(t => ({ id: t.id, name: t.name })) };
+  },
+  async setupAdmin(s, req, b) {
+    if (s.admin.pinHash) fail(409, 'PIN administratora jest już ustawiony');
+    if (!pinOk(b.pin)) fail(400, 'PIN: od 4 do 8 cyfr');
+    s.admin.pinHash = hashPin(s, b.pin);
+    await saveSchool(s);
+    return staffView(s, { role: 'admin', id: 'admin', name: 'Administrator' });
+  },
+  async login(s, req, b) { return staffView(s, await staff(s, req, b)); },
+  /* zapis panelu: upsert po id + jawne listy usuniętych (żeby dwie osoby naraz nie skasowały sobie zmian).
+     Nauczycielka zmienia tylko swoje dzieci i ich rodziców; baza tematów i nagrody są wspólne. */
+  async save(s, req, b) {
+    const who = await staff(s, req, b);
+    const d = b.data || {};
+    const own = x => who.role === 'admin' || x.owner === who.id;
+    const ownP = x => own(x) || (x.kids || []).some(k => s.profiles.some(p => p.id === k && own(p)));
+    const defOwner = who.role === 'admin' ? 'admin' : who.id;
+    const teacherIds = new Set(['admin', ...s.teachers.map(t => t.id)]);
+    for (const raw of (Array.isArray(d.profiles) ? d.profiles.slice(0, 500) : [])) {
+      if (!raw || !idOk(raw.id)) continue;
+      const ex = s.profiles.find(x => x.id === raw.id);
+      if (ex && !own(ex)) continue;
+      const p = cleanProfile(raw, who.role === 'admin' && teacherIds.has(raw.owner) ? raw.owner : ex ? ex.owner : defOwner);
+      if (!p) continue;
+      if (ex) Object.assign(ex, p); else s.profiles.push(p);
+    }
+    for (const id of (Array.isArray(d.removedKids) ? d.removedKids : [])) {
+      const ex = s.profiles.find(x => x.id === id);
+      if (!ex || !own(ex)) continue;
+      s.profiles = s.profiles.filter(x => x.id !== id);
+      s.parents.forEach(p => { p.kids = (p.kids || []).filter(k => k !== id); });
+      await store.del(kProg(id));
+    }
+    for (const raw of (Array.isArray(d.parents) ? d.parents.slice(0, 500) : [])) {
+      if (!raw || !idOk(raw.id) || !tokOk(raw.token)) continue;
+      const ex = s.parents.find(x => x.id === raw.id);
+      if (ex && !ownP(ex)) continue;
+      let pinHash = ex ? ex.pinHash : '';
+      if (raw.newPin === '') pinHash = '';
+      else if (pinOk(raw.newPin)) pinHash = hashPin(s, raw.newPin);
+      const p = { id: raw.id, name: String(raw.name || '').slice(0, 30), kids: (raw.kids || []).filter(idOk), token: raw.token, owner: who.role === 'admin' && teacherIds.has(raw.owner) ? raw.owner : (ex ? ex.owner : defOwner), pinHash };
+      if (ex) Object.assign(ex, p); else s.parents.push(p);
+    }
+    for (const id of (Array.isArray(d.removedParents) ? d.removedParents : [])) {
+      const ex = s.parents.find(x => x.id === id);
+      if (ex && ownP(ex)) s.parents = s.parents.filter(x => x.id !== id);
+    }
+    for (const set of (Array.isArray(d.sets) ? d.sets.slice(0, 1000) : [])) {
+      if (!set || !idOk(set.id)) continue;
+      const i = s.sets.findIndex(x => x.id === set.id);
+      if (i >= 0) s.sets[i] = set; else s.sets.push(set);
+    }
+    const rmSets = new Set(Array.isArray(d.removedSets) ? d.removedSets : []);
+    if (rmSets.size) s.sets = s.sets.filter(x => !rmSets.has(x.id));
+    if (Array.isArray(d.deleted)) s.deleted = d.deleted.filter(idOk);
+    if (Array.isArray(d.rewards)) s.rewards = d.rewards.slice(0, 50);
+    if (d.rules && typeof d.rules === 'object') s.rules = d.rules;
+    if (d.settings && typeof d.settings === 'object') s.settings = d.settings;
+    if (JSON.stringify(s).length > 900000) fail(413, 'Za dużo danych w bazie');
+    await saveSchool(s);
+    return { ok: true, updated: s.updated, parents: s.parents.filter(ownP).map(pubParent) };
+  },
+  async resetProgress(s, req, b) {
+    const who = await staff(s, req, b);
+    const p = s.profiles.find(x => x.id === b.kid && (who.role === 'admin' || x.owner === who.id));
+    if (!p) fail(404, 'Nie ma takiego dziecka');
+    const old = await store.get(kProg(p.id));
+    await store.set(kProg(p.id), { epoch: ((old && old.epoch) || 0) + 1, data: {}, theme: old && old.theme });
+    return { ok: true };
+  },
+  /* administrator: nauczycielki i własny PIN */
+  async teachers(s, req, b) {
+    const who = await staff(s, req, b);
+    const op = b.op;
+    if (op === 'myPin') {
+      if (!pinOk(b.newPin)) fail(400, 'PIN: od 4 do 8 cyfr');
+      if (who.role === 'admin') s.admin.pinHash = hashPin(s, b.newPin);
+      else s.teachers.find(x => x.id === who.id).pinHash = hashPin(s, b.newPin);
+      await saveSchool(s);
+      return staffView(s, who);
+    }
+    if (who.role !== 'admin') fail(403, 'Tylko administrator');
+    if (op === 'add') {
+      if (!String(b.name || '').trim()) fail(400, 'Podaj imię');
+      if (!pinOk(b.newPin)) fail(400, 'PIN: od 4 do 8 cyfr');
+      s.teachers.push({ id: newId('t'), name: String(b.name).trim().slice(0, 30), pinHash: hashPin(s, b.newPin) });
+    } else if (op === 'pin') {
+      const t = s.teachers.find(x => x.id === b.id); if (!t) fail(404, 'Nie ma takiej nauczycielki');
+      if (!pinOk(b.newPin)) fail(400, 'PIN: od 4 do 8 cyfr');
+      t.pinHash = hashPin(s, b.newPin);
+    } else if (op === 'rename') {
+      const t = s.teachers.find(x => x.id === b.id); if (!t) fail(404, 'Nie ma takiej nauczycielki');
+      t.name = String(b.name || t.name).trim().slice(0, 30);
+    } else if (op === 'del') {
+      s.teachers = s.teachers.filter(x => x.id !== b.id);
+      /* dzieci i rodzice usuniętej nauczycielki przechodzą do administratora */
+      s.profiles.forEach(p => { if (p.owner === b.id) p.owner = 'admin'; });
+      s.parents.forEach(p => { if (p.owner === b.id) p.owner = 'admin'; });
+        } else fail(400, 'Nieznana operacja');
+    await saveSchool(s);
+    return staffView(s, who);
+  },
+  /* dziecko: wchodzi swoim linkiem, bez PIN-u */
+  async kidLoad(s, req, b) {
+    const p = findKid(s, b.id, b.t);
+    const prog = (await store.get(kProg(p.id))) || { epoch: 0, data: {} };
+    return { ...kidPack(s, p), progress: prog };
+  },
+  async kidSave(s, req, b) {
+    const p = findKid(s, b.id, b.t);
+    const old = (await store.get(kProg(p.id))) || { epoch: 0, data: {} };
+    if ((b.epoch || 0) !== (old.epoch || 0)) fail(409, 'Postępy zostały wyzerowane', { progress: old });
+    const data = b.data && typeof b.data === 'object' ? b.data : {};
+    if (JSON.stringify(data).length > 400000) fail(413, 'Za dużo danych');
+    await store.set(kProg(p.id), { epoch: old.epoch || 0, data, theme: String(b.theme || old.theme || '').slice(0, 20), saved: Date.now() });
+    return { ok: true };
+  },
+  /* rodzic: swój link (+ PIN, jeśli ustawiony) */
+  async parentLoad(s, req, b) {
+    const par = s.parents.find(x => x.id === b.id);
+    if (!par || !tokOk(b.t) || !eqHash(sha(par.token), sha(b.t))) fail(404, 'Link jest nieaktualny. Poproś o nowy.');
+    if (par.pinHash) { if (!b.pin) fail(401, 'Podaj PIN', { needPin: true, name: par.name }); await checkPin(s, req, par.pinHash, b.pin); }
+    const kids = s.profiles.filter(p => par.kids.includes(p.id));
+    return { parent: pubParent(par), profiles: kids, sets: s.sets, deleted: s.deleted, rewards: s.rewards, rules: s.rules, settings: s.settings, progress: await progressOf(kids.map(k => k.id)) };
+  },
+  async parentSave(s, req, b) {
+    const par = s.parents.find(x => x.id === b.id);
+    if (!par || !tokOk(b.t) || !eqHash(sha(par.token), sha(b.t))) fail(404, 'Link jest nieaktualny. Poproś o nowy.');
+    if (par.pinHash) await checkPin(s, req, par.pinHash, b.pin);
+    (b.kids || []).forEach(k => {
+      const p = s.profiles.find(x => x.id === k.id && par.kids.includes(x.id)); if (!p) return;
+      if (Array.isArray(k.only)) p.only = k.only.filter(idOk).filter(id => s.sets.some(x => x.id === id));
+      if (k.name) p.name = String(k.name).slice(0, 30);
+      if (k.age) p.age = +k.age || p.age;
+      if (k.avatar) p.avatar = String(k.avatar).slice(0, 8);
+    });
+    if (b.newPin === '') par.pinHash = '';
+    else if (pinOk(b.newPin)) par.pinHash = hashPin(s, b.newPin);
+    if (b.name) par.name = String(b.name).slice(0, 30);
+    await saveSchool(s);
+    return { ok: true, parent: pubParent(par) };
+  },
+};
+
+async function readBody(req) {
+  if (req.body !== undefined) return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  const chunks = []; for await (const c of req) chunks.push(c);
+  const t = Buffer.concat(chunks).toString('utf8'); return t ? JSON.parse(t) : {};
+}
+function send(res, code, obj) {
+  res.statusCode = code;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(obj));
+}
+module.exports = async function handler(req, res) {
+  try {
+    if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+    if (!store.ok()) return send(res, 503, { error: 'Serwer nie ma jeszcze bazy danych (Upstash Redis).', noStorage: true });
+    const b = await readBody(req);
+    const f = actions[b.action];
+    if (!f) return send(res, 400, { error: 'Nieznana akcja' });
+    const s = await loadSchool();
+    send(res, 200, await f(s, req, b));
+  } catch (e) {
+    if (e instanceof HttpErr) return send(res, e.code, { error: e.message, ...(e.extra || {}) });
+    console.error(e);
+    send(res, 500, { error: 'Błąd serwera' });
+  }
+};
