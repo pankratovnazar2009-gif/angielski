@@ -24,8 +24,17 @@ Gryzek to włochaty potworek, który zjada angielskie słówka. Strona to `index
 ## Nauka
 
 1. Karty ze słówkami.
-2. Gry: wybór tłumaczenia, pary, układanie z literek, pisanie, gramatyka. Przy zestawie dziecko wybiera, ile słówek ma gra: 4, 8, 12, 16 albo wszystkie. Domyślną liczbę ustawia nauczycielka w Ustawieniach.
-3. Test z oceną od 1 do 6. Jest też „Wielki test” z całego tematu.
+2. Gry: wybór tłumaczenia (duże kolorowe przyciski), pary, układanie z literek, pisanie, gramatyka, **🧱 Ułóż zdanie** (polskie zdanie → angielskie z wyrazów) i **🗨️ Rozmowa z Gryzkiem** (pytanie → odpowiedź słowem albo zdaniem). Przy zestawie dziecko wybiera, ile słówek ma gra: 4, 8, 12, 16 albo wszystkie. Domyślną liczbę ustawia nauczycielka w Ustawieniach.
+3. Test z oceną od 1 do 6 (część pytań to układanie zdań). Jest też „Wielki test” z całego tematu.
+
+Zdania do układania i rozmowę nauczycielka dopisuje w edytorze zestawu. Unit 3 ma je gotowe.
+
+## Lekcja online
+
+- Przy dziecku przycisk **🎓 Lekcja**: nauczycielka wybiera materiał na lekcję i robi z dzieckiem ćwiczenia na swoim ekranie.
+- **🎡 Koło fortuny** (tylko na lekcji): koło losuje słówko po polsku, dziecko mówi je po angielsku (albo odwrotnie).
+- Ćwiczenia z lekcji nie liczą się do postępów dziecka — w domu wszystko jest czyste.
+- **📌 Zadanie domowe**: z lekcji nauczycielka zadaje zestawy (z notatką). Dziecko widzi je na górze konta, a nauczycielka — ile testów zrobiło.
 
 Dzieci poniżej 10 lat mają łatwiejszy tryb. Aplikacja działa bez dźwięku.
 

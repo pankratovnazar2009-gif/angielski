@@ -101,7 +101,9 @@ async function staffView(s, who) {
 }
 function cleanProfile(p, owner) {
   if (!p || !idOk(p.id) || !tokOk(p.token)) return null;
-  return { id: p.id, name: String(p.name || '').slice(0, 30), age: +p.age || 11, avatar: String(p.avatar || '🦊').slice(0, 8), theme: String(p.theme || 'kolorowy').slice(0, 20), only: Array.isArray(p.only) ? p.only.filter(idOk).slice(0, 300) : [], owner, token: p.token };
+  return { id: p.id, name: String(p.name || '').slice(0, 30), age: +p.age || 11, avatar: String(p.avatar || '🦊').slice(0, 8), theme: String(p.theme || 'kolorowy').slice(0, 20), only: Array.isArray(p.only) ? p.only.filter(idOk).slice(0, 300) : [], owner, token: p.token,
+    lesson: Array.isArray(p.lesson) ? p.lesson.filter(idOk).slice(0, 300) : [],
+    hw: p.hw && Array.isArray(p.hw.sets) ? { sets: p.hw.sets.filter(idOk).slice(0, 100), note: String(p.hw.note || '').slice(0, 300), d: +p.hw.d || Date.now() } : null };
 }
 function findKid(s, id, t) {
   const p = s.profiles.find(x => x.id === id);
@@ -109,7 +111,7 @@ function findKid(s, id, t) {
   return p;
 }
 function kidPack(s, p) {
-  return { profile: { id: p.id, name: p.name, age: p.age, avatar: p.avatar, theme: p.theme, only: p.only }, sets: s.sets.filter(x => p.only.includes(x.id)), rewards: s.rewards, rules: s.rules, settings: s.settings };
+  return { profile: { id: p.id, name: p.name, age: p.age, avatar: p.avatar, theme: p.theme, only: p.only, hw: p.hw || null }, sets: s.sets.filter(x => p.only.includes(x.id)), rewards: s.rewards, rules: s.rules, settings: s.settings };
 }
 
 /* ---------- akcje ---------- */
