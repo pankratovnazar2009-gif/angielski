@@ -101,7 +101,7 @@ async function staffView(s, who) {
 }
 function cleanProfile(p, owner) {
   if (!p || !idOk(p.id) || !tokOk(p.token)) return null;
-  return { id: p.id, name: String(p.name || '').slice(0, 30), age: +p.age || 11, avatar: String(p.avatar || '🦊').slice(0, 8), theme: String(p.theme || 'kolorowy').slice(0, 20), only: Array.isArray(p.only) ? p.only.filter(idOk).slice(0, 300) : [], owner, token: p.token,
+  return { id: p.id, name: String(p.name || '').slice(0, 30), age: +p.age || 11, avatar: String(p.avatar || '🦊').slice(0, 8), theme: String(p.theme || 'slodki').slice(0, 20), only: Array.isArray(p.only) ? p.only.filter(idOk).slice(0, 300) : [], owner, token: p.token,
     lesson: Array.isArray(p.lesson) ? p.lesson.filter(idOk).slice(0, 300) : [],
     hw: p.hw && Array.isArray(p.hw.sets) ? { sets: p.hw.sets.filter(idOk).slice(0, 100), note: String(p.hw.note || '').slice(0, 300), d: +p.hw.d || Date.now() } : null };
 }
@@ -185,7 +185,7 @@ const actions = {
     const p = s.profiles.find(x => x.id === b.kid && (who.role === 'admin' || x.owner === who.id));
     if (!p) fail(404, 'Nie ma takiego dziecka');
     const old = await store.get(kProg(p.id));
-    await store.set(kProg(p.id), { epoch: ((old && old.epoch) || 0) + 1, data: {}, theme: old && old.theme });
+    await store.set(kProg(p.id), { epoch: ((old && old.epoch) || 0) + 1, data: {}, th: old && old.th });
     return { ok: true };
   },
   /* administrator: nauczycielki i własny PIN */
@@ -232,7 +232,7 @@ const actions = {
     if ((b.epoch || 0) !== (old.epoch || 0)) fail(409, 'Postępy zostały wyzerowane', { progress: old });
     const data = b.data && typeof b.data === 'object' ? b.data : {};
     if (JSON.stringify(data).length > 400000) fail(413, 'Za dużo danych');
-    await store.set(kProg(p.id), { epoch: old.epoch || 0, data, theme: String(b.theme || old.theme || '').slice(0, 20), saved: Date.now() });
+    await store.set(kProg(p.id), { epoch: old.epoch || 0, data, th: String(b.th || old.th || '').slice(0, 20), saved: Date.now() });
     return { ok: true };
   },
   /* rodzic: swój link (+ PIN, jeśli ustawiony) */
