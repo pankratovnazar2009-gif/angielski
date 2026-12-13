@@ -377,7 +377,34 @@ body.wide #app{max-width:1500px}
 .bsw.on{box-shadow:0 0 0 3px var(--ink),0 0 0 6px #fff}
 .bsize i{display:block;border-radius:50%;background:currentColor}
 .btext{position:absolute;z-index:5;font-family:Nunito,sans-serif;font-weight:800;line-height:1.15;border:2px dashed #3b6fd8;background:rgba(255,255,255,.92);padding:2px 6px;border-radius:8px;min-width:160px;resize:none;outline:none}
-.bstat{font-size:13px;font-weight:800;color:var(--bg-muted)}
+.bstat{font-size:13px;font-weight:800;color:var(--bg-muted);white-space:nowrap}
+/* na tablicy bez ozdób motywu (fale, pszczoły, auta) — czysta powierzchnia do pracy */
+body.wide::before,body.wide::after,body.wide #app::before,body.wide #app::after{display:none!important}
+.bhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.btitle{font-size:20px;line-height:1.1;margin:0}
+.bpages{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bhelp{text-align:center;margin:0 0 8px}
+.bmain{display:flex;flex-direction:column;gap:10px}
+.bstage{order:-1;display:flex;justify-content:center;align-items:center;min-width:0}
+.bside{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+.bsizes,.bcols{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+.bsep{width:1px;height:34px;background:rgba(0,0,0,.15)}
+.tbtn.tv{flex-direction:column;gap:0;height:auto;min-height:54px;min-width:56px;padding:2px 6px;font-size:20px;line-height:1.1}
+.tbtn.tv small{font-size:10.5px;font-weight:800;line-height:1.1;text-align:center}
+@media (min-width:900px){
+  body.wide #app{max-width:none;padding:10px 14px}
+  .bboard{height:calc(100vh - 20px);display:flex;flex-direction:column}
+  :fullscreen .bboard{height:calc(100vh - 16px)}
+  .bmain{flex:1;min-height:0;flex-direction:row;gap:12px}
+  .bstage{order:0;flex:1}
+  .bside{flex:none;width:128px;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;overflow-y:auto;padding:2px 2px 6px}
+  .bside .tbtn.tv{min-width:0;width:100%}
+  .bsizes,.bcols{grid-column:1/-1}
+  .bsizes{flex-wrap:nowrap}.bsizes .tbtn{min-width:0;flex:1;padding:0}
+  .bcols{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;justify-items:center}
+  .bcols .bsw{width:26px;height:26px}
+  .bsep{grid-column:1/-1;width:auto;height:1px;margin:2px 0}
+}
 :fullscreen #app{max-width:none;padding:8px 12px}
 @media (max-width:640px){.tbtn .tl{display:none}.tbtn{min-width:42px;height:42px;padding:0 8px}}
 *{box-sizing:border-box}
@@ -1949,21 +1976,29 @@ const hwKidOf=()=>BD&&BD.role==='staff'?DB.profiles.find(p=>p.id===BD.kid):null;
 function vBoard(){
   const isKid=BD.role==='kid',kid=hwKidOf(),pg=BD.page,hwB=(kid&&kid.hw&&kid.hw.board)||[];
   if(pg)afterHooks.push(bSetup);
-  return `<div class="topbar"><button class="btn ghost back" data-act="boardBack" aria-label="Wróć">←</button><h1 class="grow">🖍️ Tablica${isKid?'':' · '+esc(kid?kid.avatar+' '+kid.name:'')}</h1><span class="bstat" id="bstat"></span>${isKid&&pg?`<button class="btn ${pg.kid.done?'c6':'c2'} small" data-act="bDone">${pg.kid.done?'✅ Oddane':'✅ Gotowe — oddaję'}</button>`:''}<button class="btn ghost back" data-act="bFull" title="Pełny ekran" aria-label="Pełny ekran">⛶</button></div>
-  <div class="btools">${BD.pages.map((p,i)=>`<button class="tbtn ${i===BD.i?'on':''}" data-act="bPage" data-arg="${i}" title="${esc(p.title||'')}">${i+1}${p.img?' 🖼️':''}${hwB.includes(p.id)?' 📌':''}${!isKid&&(p.kd||p.kn)?' ✍️':''}</button>`).join('')}${isKid?'':`<button class="tbtn" data-act="bNew">➕ Nowa strona</button>`}</div>
-  ${!pg?`<div class="card center" style="padding:40px">${BD.loading||BD.pages.length?'Ładuję tablicę… ⏳':'Nauczycielka nie zadała jeszcze nic na tablicy 🙂'}</div>`:`<div class="bwrap" id="bwrap"><canvas id="bcv" aria-label="Tablica"></canvas></div>
-  <div class="btools">${Object.entries(BTOOLS).map(([k,t])=>`<button class="tbtn ${BD.tool===k?'on':''}" data-act="bTool" data-arg="${k}" title="${t.n}">${t.i}<span class="tl">${t.n}</span></button>`).join('')}
-  <span class="tsep"></span>${[0,1,2].map(i=>`<button class="tbtn bsize ${BD.sz===i?'on':''}" data-act="bSize" data-arg="${i}" title="Grubość" aria-label="Grubość ${i+1}"><i style="width:${5+i*7}px;height:${5+i*7}px"></i></button>`).join('')}
-  <span class="tsep"></span>${BCOL.map(c=>`<button class="bsw ${BD.color===c?'on':''}" style="background:${c}" data-act="bColor" data-arg="${c}" aria-label="Kolor ${c}"></button>`).join('')}</div>
-  <div class="btools"><button class="tbtn" data-act="bUndo" ${BD.undo.length?'':'disabled'}>↶ Cofnij</button><button class="tbtn" data-act="bRedo" ${BD.redo.length?'':'disabled'}>↷ Ponów</button>
-  ${isKid?`<button class="tbtn" data-act="bClear">🗑️ Wyczyść moje</button>`:`<button class="tbtn" data-act="bImg">🖼️ Zadanie z obrazka</button><button class="tbtn" data-act="bBg">${pg.bg==='dark'?'🌙 Ciemna':pg.bg==='grid'?'📐 Kratka':'☀️ Jasna'}</button>${pg.img?`<button class="tbtn" data-act="bImgDel">✖ Bez obrazka</button>`:''}<button class="tbtn" data-act="bClear">🧹 Wyczyść</button><button class="tbtn" data-act="bDel">🗑️ Usuń stronę</button>`}</div>
-  ${isKid?`<p class="help center">Pisz odpowiedzi na tablicy, a na koniec naciśnij „✅ Gotowe”. Pani zobaczy, co napisałeś.</p>`:`<input type="file" id="bfile" accept="image/*" hidden><p class="help center">Zadanie ze zrzutu ekranu: „🖼️ Zadanie z obrazka” albo po prostu wklej (Ctrl+V). Pisz po nim długopisem, flamastrem albo zakreślaczem. ${pg.kid.items.length?'✍️ Na tej stronie są odpowiedzi dziecka.':''}</p>`}`}`;
+  const tb=(act,ic,lab,on,extra='')=>`<button class="tbtn tv ${on?'on':''}" data-act="${act}" ${extra} title="${lab}"><span>${ic}</span><small>${lab}</small></button>`;
+  const side=!pg?'':`<div class="bside">
+    ${Object.entries(BTOOLS).map(([k,t])=>tb('bTool',t.i,t.n,BD.tool===k,`data-arg="${k}"`)).join('')}
+    <div class="bsep"></div>
+    <div class="bsizes">${[0,1,2].map(i=>`<button class="tbtn bsize ${BD.sz===i?'on':''}" data-act="bSize" data-arg="${i}" title="Grubość" aria-label="Grubość ${i+1}"><i style="width:${5+i*6}px;height:${5+i*6}px"></i></button>`).join('')}</div>
+    <div class="bcols">${BCOL.map(c=>`<button class="bsw ${BD.color===c?'on':''}" style="background:${c}" data-act="bColor" data-arg="${c}" aria-label="Kolor ${c}"></button>`).join('')}</div>
+    <div class="bsep"></div>
+    ${tb('bUndo','↶','Cofnij',false,BD.undo.length?'':'disabled')}${tb('bRedo','↷','Ponów',false,BD.redo.length?'':'disabled')}
+    ${isKid?tb('bClear','🗑️','Wyczyść moje'):`${tb('bImg','🖼️','Obrazek','','title="Zadanie z obrazka — albo wklej zrzut ekranu: Ctrl+V"')}${tb('bBg',pg.bg==='dark'?'🌙':pg.bg==='grid'?'📐':'☀️',pg.bg==='dark'?'Ciemna':pg.bg==='grid'?'Kratka':'Jasna')}${pg.img?tb('bImgDel','✖','Bez obrazka'):''}${tb('bClear','🧹','Wyczyść')}${tb('bDel','🗑️','Usuń stronę')}`}
+  </div>`;
+  return `<div class="bboard"><div class="bhead"><button class="btn ghost back" data-act="boardBack" aria-label="Wróć">←</button><h1 class="btitle">🖍️ Tablica${isKid?'':' · '+esc(kid?kid.avatar+' '+kid.name:'')}</h1>
+    <div class="bpages">${BD.pages.map((p,i)=>`<button class="tbtn ${i===BD.i?'on':''}" data-act="bPage" data-arg="${i}" title="${esc(p.title||'')}">${i+1}${p.img?' 🖼️':''}${hwB.includes(p.id)?' 📌':''}${!isKid&&(p.kd||p.kn)?' ✍️':''}</button>`).join('')}${isKid?'':`<button class="tbtn" data-act="bNew" title="Nowa strona">➕ Strona</button>`}</div>
+    <span class="grow"></span><span class="bstat" id="bstat"></span>${isKid&&pg?`<button class="btn ${pg.kid.done?'c6':'c2'} small" data-act="bDone">${pg.kid.done?'✅ Oddane':'✅ Gotowe — oddaję'}</button>`:''}<button class="btn ghost back" data-act="bFull" title="Pełny ekran (bez paska przeglądarki)" aria-label="Pełny ekran">⛶</button></div>
+  ${isKid&&pg?'<p class="help bhelp">Pisz odpowiedzi na tablicy, a na koniec naciśnij „✅ Gotowe”. Pani zobaczy, co napisałeś.</p>':''}
+  ${!pg?`<div class="card center" style="padding:40px">${BD.loading||BD.pages.length?'Ładuję tablicę… ⏳':'Nauczycielka nie zadała jeszcze nic na tablicy 🙂'}</div>`:`<div class="bmain">${side}<div class="bstage" id="bstage"><div class="bwrap" id="bwrap"><canvas id="bcv" aria-label="Tablica"></canvas></div></div></div>${isKid?'':'<input type="file" id="bfile" accept="image/*" hidden>'}`}</div>`;
 }
+const bDesk=()=>matchMedia('(min-width:900px)').matches;
 function bSetup(){
-  const wrap=$('#bwrap'),cv=$('#bcv');if(!wrap||!cv||!BD)return;
-  const full=!!document.fullscreenElement,top=wrap.getBoundingClientRect().top+scrollY;
-  const availH=Math.max(240,innerHeight-(full?190:Math.min(top,140)+170));
-  const w=Math.max(260,Math.min(wrap.parentElement.clientWidth,availH*BW/BH)),h=w*BH/BW;
+  const wrap=$('#bwrap'),cv=$('#bcv'),stage=$('#bstage');if(!wrap||!cv||!stage||!BD)return;
+  let w;
+  if(bDesk())w=Math.min(stage.clientWidth,stage.clientHeight*BW/BH);
+  else{const top=stage.getBoundingClientRect().top+scrollY;w=Math.min(stage.clientWidth,Math.max(220,innerHeight-Math.min(top,120)-20)*BW/BH)}
+  w=Math.max(240,Math.floor(w));const h=Math.floor(w*BH/BW);
   wrap.style.width=w+'px';wrap.style.height=h+'px';
   const dpr=Math.min(3,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
   BD.cv=cv;BD.k=w/BW;BD.dpr=dpr;
