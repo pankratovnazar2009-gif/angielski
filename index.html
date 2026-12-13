@@ -1870,7 +1870,7 @@ function vLesson(){
   const sel=L.p.only,sets=sel.map(getSet).filter(Boolean);
   return `<div class="topbar"><button class="btn ghost back" data-act="endLesson" aria-label="Zakończ lekcję">←</button><h1 class="grow">🎓 Lekcja: ${esc(kid.avatar)} ${esc(kid.name)}</h1><span class="pill gold">⭐ ${balance()}</span></div>
   ${mascot(sets.length?'Zaczynamy lekcję! Tablica, koło albo zestaw 👇':'Otwórz tablicę albo wybierz materiał na lekcję 👇')}
-  <div class="row" style="margin:0 0 16px"><button class="btn c3 huge" data-act="openBoard" data-arg="${kid.id}">🖍️ Tablica</button>${sets.length?'<button class="btn c7 huge" data-act="openWheel">🎡 Koło fortuny</button>':''}</div>
+  <div class="row" style="margin:0 0 16px"><button class="btn c3 huge" data-act="openBoard" data-arg="${kid.id}">🖍️ Tablica</button><button class="btn c7 huge" data-act="openWheel">🎡 Koło fortuny</button></div>
   ${sets.length?`<div class="sets">${sets.map((x,i)=>setCard(x,i)).join('')}</div>`:''}
   <div class="card" style="margin-top:18px"><h3>📚 Materiał na lekcję</h3><p class="help">Zaznacz zestawy na tę lekcję (zapamiętam je na następny raz). Ćwiczenia na lekcji nie liczą się do zadania domowego — w domu dziecko zaczyna od zera.</p>
   ${topics(DB.sets).map(([u,ss])=>`<div style="margin-top:10px"><b>${esc(u)}</b><div class="chips" style="margin-top:6px">${ss.map(x=>`<button class="chip ${sel.includes(x.id)?'on':''}" data-act="lessonSet" data-arg="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}</div></div>`).join('')}</div>
@@ -1886,14 +1886,17 @@ function vLesson(){
 }
 let WH=null;
 const WCOL=['#ff6b6b','#ffb547','#ffd43b','#51cf66','#4dabf7','#9775fa','#f783ac','#22b8cf','#ff922b','#94d82d'];
-function wheelRound(){const n=Math.min(WH.size||20,WH.all.length,20);if(WH.next+n>WH.all.length){WH.all=shuffle(WH.all);WH.next=0}WH.seg=WH.all.slice(WH.next,WH.next+n);WH.next+=n;WH.done=WH.seg.map(()=>false);WH.cur=null;WH.show=false}
+function wheelRound(){const n=Math.min(WH.size||20,WH.all.length,20);if(n<2){WH.seg=[];WH.done=[];WH.cur=null;WH.show=false;return}if(WH.next+n>WH.all.length){WH.all=shuffle(WH.all);WH.next=0}WH.seg=WH.all.slice(WH.next,WH.next+n);WH.next+=n;WH.done=WH.seg.map(()=>false);WH.cur=null;WH.show=false}
 /* koło z całej lekcji albo tylko z jednego zestawu (sid) */
 function openWheel(sid){
   const set=sid?getSet(sid):null;
-  const words=set?set.words:LESSON.p.only.map(getSet).filter(Boolean).flatMap(x=>x.words);
-  if(words.length<2)return toast(set?'W tym zestawie jest za mało słówek':'W wybranych zestawach nie ma słówek');
-  WH={all:shuffle(words),next:0,rot:0,dir:'pl',ok:0,n:0,spinning:false,sid:set?set.id:null,size:8};wheelRound();go('wheel');
+  if(set&&set.words.length<2)return toast('W tym zestawie jest za mało słówek');
+  /* koło z lekcji: działy wybiera się na ekranie koła (na start — materiał lekcji) */
+  const pick=set?[set.id]:LESSON.p.only.filter(getSet);
+  WH={pick,all:[],next:0,rot:0,dir:'pl',ok:0,n:0,spinning:false,sid:set?set.id:null,size:8,showPick:!set&&!pick.length};
+  wheelWords();go('wheel');
 }
+function wheelWords(){WH.all=shuffle(WH.pick.map(getSet).filter(Boolean).flatMap(x=>x.words));WH.next=0;wheelRound()}
 function wheelSVG(){
   const n=WH.seg.length,a=360/n,R=150,P=d=>[Math.cos((d-90)*Math.PI/180)*R,Math.sin((d-90)*Math.PI/180)*R];
   const segs=WH.seg.map((w,i)=>{const [x1,y1]=P(i*a-a/2),[x2,y2]=P(i*a+a/2);const lab=WH.done[i]?'✓':(w.pic&&!w.pic.startsWith('prep:')?w.pic:String(i+1));
@@ -1905,13 +1908,16 @@ function vWheel(){
   const ask=w?(WH.dir==='pl'?trHTML(w):esc(w.en)):'',ans=w?(WH.dir==='pl'?esc(w.en):trHTML(w)):'';
   return `<div class="topbar"><button class="btn ghost back" data-act="wheelBack" aria-label="Wróć">←</button><h1 class="grow">🎡 Koło fortuny${WH.sid&&getSet(WH.sid)?'<br><small style="font-size:15px">'+esc(getSet(WH.sid).icon+' '+getSet(WH.sid).name)+'</small>':''}</h1><span class="pill">✅ ${WH.ok} / ${WH.n}</span></div>
   <div class="chips" style="justify-content:center;margin-bottom:10px"><button class="chip ${WH.dir==='pl'?'on':''}" data-act="wheelDir" data-arg="pl">🇵🇱 → 🇬🇧</button><button class="chip ${WH.dir==='en'?'on':''}" data-act="wheelDir" data-arg="en">🇬🇧 → 🇵🇱</button></div>
+  ${WH.sid?'':`<div class="card" style="margin:0 0 12px;padding:12px 14px"><button class="btn ghost small" data-act="wheelPickToggle" style="width:100%;justify-content:space-between">📚 Działy na kole: <b>${WH.pick.length?WH.pick.length+(WH.pick.length===1?' dział':WH.pick.length<5?' działy':' działów')+' · '+WH.all.length+' słówek':'nic nie wybrano'}</b><span>${WH.showPick?'▲':'▼'}</span></button>
+    ${WH.showPick?`${topics(DB.sets).map(([u,ss])=>`<div style="margin-top:10px"><b>${esc(u)}</b> <button class="btn ghost small" data-act="wheelUnit" data-arg="${esc(u)}">wszystkie</button><div class="chips" style="margin-top:6px">${ss.map(x=>`<button class="chip ${WH.pick.includes(x.id)?'on':''}" data-act="wheelSet" data-arg="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}</div></div>`).join('')}<div class="row end"><button class="btn c2 small" data-act="wheelPickToggle">Gotowe ✓</button></div>`:''}</div>`}
+  ${WH.all.length<2?`<div class="card center" style="padding:30px">${mascot('Zaznacz działy, z których mam losować słówka 👆')}</div>`:`
   <div class="chips" style="justify-content:center;margin-bottom:10px;align-items:center"><b class="onbg-muted" style="font-size:15px">Ile słówek:</b>${[...[4,8,12,16].filter(n=>n<WH.all.length),WH.all.length<=20?0:20].map(n=>`<button class="chip ${(WH.size||0)===n?'on':''}" data-act="wheelSize" data-arg="${n}">${n||'Wszystkie ('+WH.all.length+')'}</button>`).join('')}</div>
   ${wheelSVG()}
   ${w?`<div class="card qbox"><div class="qtitle">${WH.dir==='pl'?'Powiedz po angielsku':'Powiedz po polsku'}</div>${picHTML(w.pic,'pic')}<div class="tr-big">${ask}</div>
     ${WH.show?`<div class="en-big" style="margin-top:10px;color:var(--good)">${ans}</div><div class="row center"><button class="btn c4" data-act="wheelMark" data-arg="0">❌ Jeszcze nie</button><button class="btn c2" data-act="wheelMark" data-arg="1">✅ Dobrze!</button></div>`
     :`<div class="row center"><button class="btn c3" data-act="wheelShow">👀 Pokaż odpowiedź</button></div>`}</div>`
   :left?`<div class="row center"><button class="btn c7 huge" data-act="spin" ${WH.spinning?'disabled':''}>🎡 Kręć!</button></div>`
-  :`<div class="card result">${mascot('Wszystkie pola zjedzone! 🎉')}<div class="row center"><button class="btn c7 huge" data-act="wheelNew">Nowa runda 🎡</button><button class="btn ghost" data-act="wheelBack">${WH.sid?'Do zestawu':'Do lekcji'}</button></div></div>`}`;
+  :`<div class="card result">${mascot('Wszystkie pola zjedzone! 🎉')}<div class="row center"><button class="btn c7 huge" data-act="wheelNew">Nowa runda 🎡</button><button class="btn ghost" data-act="wheelBack">${WH.sid?'Do zestawu':'Do lekcji'}</button></div></div>`}`}`;
 }
 function spin(){
   if(WH.spinning)return;const free=WH.done.map((d,i)=>d?-1:i).filter(i=>i>=0);if(!free.length)return;
@@ -2369,6 +2375,9 @@ const A={
   wheelMark:a=>{WH.n++;if(a==='1'){WH.ok++;earn(DB.rules.perCorrect);sfx.ok()}WH.done[WH.cur]=true;WH.cur=null;WH.show=false;render()},
   wheelNew:()=>{wheelRound();render()},
   wheelDir:a=>{WH.dir=a;render()},
+  wheelPickToggle:()=>{WH.showPick=!WH.showPick;render()},
+  wheelSet:a=>{if(WH.spinning)return;const o=WH.pick,i=o.indexOf(a);i>=0?o.splice(i,1):o.push(a);wheelWords();render()},
+  wheelUnit:a=>{if(WH.spinning)return;const ids=(topics(DB.sets).find(([u])=>u===a)||[,[]])[1].map(x=>x.id);const all=ids.every(id=>WH.pick.includes(id));WH.pick=all?WH.pick.filter(id=>!ids.includes(id)):[...new Set([...WH.pick,...ids])];wheelWords();render()},
   wheelSize:a=>{if(WH.spinning)return;WH.size=+a;WH.all=shuffle(WH.all);WH.next=0;wheelRound();render()},
   checkPass:a=>{const acc=DB.accounts.find(x=>x.id===a);if(hashPass($('#lp').value)===acc.ph)signIn(acc);else{toast('Złe hasło');$('#lp').value='';$('#lp').focus()}},
   logout:async()=>{if(MODE==='staff')return logoutStaff();if(MODE==='parent'){if(pending())await push();sessionStorage.removeItem('gry_ppin_'+KEY[0]);location.reload();return}const a=A_();ADULT=null;sessionStorage.removeItem('gry_adult');PREVIEW=false;openPanel(a)},

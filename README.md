@@ -36,7 +36,7 @@ Zdania do układania i rozmowę nauczycielka dopisuje w edytorze zestawu. Unit 3
 - Ćwiczenia z lekcji nie liczą się do postępów dziecka — w domu wszystko jest czyste.
 - **🖍️ Tablica** (osobna dla każdego dziecka, przycisk na lekcji i przy dziecku): strony jasne, w kratkę albo ciemne; długopis, flamaster, zakreślacz, tekst, gumka, kolory, cofnij/ponów, pełny ekran. Zadanie ze zrzutu ekranu: „🖼️ Zadanie z obrazka” albo Ctrl+V — i pisanie po nim.
 - **📌 Zadanie domowe**: nauczycielka sama zaznacza zestawy z aplikacji i/lub strony tablicy (plus opis). Tylko zaznaczone zestawy dostają znaczek 📌. Zadane strony tablicy dziecko otwiera u siebie, pisze odpowiedzi na swojej warstwie i oddaje „✅ Gotowe”; nauczycielka widzi ✍️/✅.
-- **🎡 Koło fortuny**: wybór liczby słówek (4, 8, 12, 16, 20 albo wszystkie).
+- **🎡 Koło fortuny**: na lekcji nauczycielka wybiera działy (zestawy), z których koło losuje słówka, i liczbę słówek (4, 8, 12, 16, 20 albo wszystkie).
 
 Dzieci poniżej 10 lat mają łatwiejszy tryb. Aplikacja działa bez dźwięku.
 
