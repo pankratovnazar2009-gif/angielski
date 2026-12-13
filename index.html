@@ -1531,7 +1531,7 @@ function vSet(id){
   <div class="steps">
     <div class="card step">${step1}${learned?'<p class="status" style="color:var(--good)">✅ Zrobione!</p>':''}</div>
     <div class="card step"><h3>🎮 2. Ćwiczymy</h3><p class="muted">Za każdą dobrą odpowiedź ⭐ ${DB.rules.perCorrect}. Błędy wracają, aż się uda!</p>
-      ${wordNChooser(s)}<div class="games">${availableGames(s).map((g,i)=>{const b=st.games[g.id];return `<button class="btn game c${(i%6)+2}" data-act="startGame" data-arg="${g.id}"><span class="gi">${g.icon}</span>${g.name}<small>${b!=null?'najlepiej '+b+'%':g.hard&&isEasy()?'trudniejsze':'&nbsp;'}</small></button>`}).join('')}</div></div>
+      ${wordNChooser(s)}<div class="games">${availableGames(s).map((g,i)=>{const b=st.games[g.id];return `<button class="btn game c${(i%6)+2}" data-act="startGame" data-arg="${g.id}"><span class="gi">${g.icon}</span>${g.name}<small>${b!=null?'najlepiej '+b+'%':g.hard&&isEasy()?'trudniejsze':'&nbsp;'}</small></button>`}).join('')}${LESSON&&s.words.length>=2?`<button class="btn game c7" data-act="openWheel" data-arg="${s.id}"><span class="gi">🎡</span>Koło fortuny<small>słówka z tego zestawu</small></button>`:''}</div></div>
     <div class="card step"><h3>📝 3. Test ${locked?'🔒':''}</h3>
       ${locked?`<p class="muted">Otworzy się, gdy przejdziesz krok 1 🙂</p>`:`<p class="muted">${isEasy()?'Bez podpowiedzi. Dasz radę!':'Jak w szkole: bez podpowiedzi, z ocenią od 1 do 6.'} Test na 100% = bonus ⭐ ${DB.rules.perfect}!</p>`}
       ${hist.length?`<div class="row" style="gap:8px">${hist.map(h=>`${gradeHTML(h.grade||gradeOf(h.pct),1)}<span class="muted" style="font-size:14px">${h.pct}% · ${fmtDate(h.d)}</span>`).join('')}</div>`:''}
@@ -1832,10 +1832,12 @@ function vLesson(){
 let WH=null;
 const WCOL=['#ff6b6b','#ffb547','#ffd43b','#51cf66','#4dabf7','#9775fa','#f783ac','#22b8cf','#ff922b','#94d82d'];
 function wheelRound(){const n=Math.min(10,WH.all.length);if(WH.next+n>WH.all.length){WH.all=shuffle(WH.all);WH.next=0}WH.seg=WH.all.slice(WH.next,WH.next+n);WH.next+=n;WH.done=WH.seg.map(()=>false);WH.cur=null;WH.show=false}
-function openWheel(){
-  const words=LESSON.p.only.map(getSet).filter(Boolean).flatMap(x=>x.words);
-  if(words.length<2)return toast('W wybranych zestawach nie ma słówek');
-  WH={all:shuffle(words),next:0,rot:0,dir:'pl',ok:0,n:0,spinning:false};wheelRound();go('wheel');
+/* koło z całej lekcji albo tylko z jednego zestawu (sid) */
+function openWheel(sid){
+  const set=sid?getSet(sid):null;
+  const words=set?set.words:LESSON.p.only.map(getSet).filter(Boolean).flatMap(x=>x.words);
+  if(words.length<2)return toast(set?'W tym zestawie jest za mało słówek':'W wybranych zestawach nie ma słówek');
+  WH={all:shuffle(words),next:0,rot:0,dir:'pl',ok:0,n:0,spinning:false,sid:set?set.id:null};wheelRound();go('wheel');
 }
 function wheelSVG(){
   const n=WH.seg.length,a=360/n,R=150,P=d=>[Math.cos((d-90)*Math.PI/180)*R,Math.sin((d-90)*Math.PI/180)*R];
@@ -1846,14 +1848,14 @@ function wheelSVG(){
 function vWheel(){
   const w=WH.cur!=null?WH.seg[WH.cur]:null,left=WH.done.filter(x=>!x).length;
   const ask=w?(WH.dir==='pl'?trHTML(w):esc(w.en)):'',ans=w?(WH.dir==='pl'?esc(w.en):trHTML(w)):'';
-  return `<div class="topbar"><button class="btn ghost back" data-act="go" data-arg="lesson" aria-label="Wróć">←</button><h1 class="grow">🎡 Koło fortuny</h1><span class="pill">✅ ${WH.ok} / ${WH.n}</span></div>
+  return `<div class="topbar"><button class="btn ghost back" data-act="wheelBack" aria-label="Wróć">←</button><h1 class="grow">🎡 Koło fortuny${WH.sid&&getSet(WH.sid)?'<br><small style="font-size:15px">'+esc(getSet(WH.sid).icon+' '+getSet(WH.sid).name)+'</small>':''}</h1><span class="pill">✅ ${WH.ok} / ${WH.n}</span></div>
   <div class="chips" style="justify-content:center;margin-bottom:10px"><button class="chip ${WH.dir==='pl'?'on':''}" data-act="wheelDir" data-arg="pl">🇵🇱 → 🇬🇧</button><button class="chip ${WH.dir==='en'?'on':''}" data-act="wheelDir" data-arg="en">🇬🇧 → 🇵🇱</button></div>
   ${wheelSVG()}
   ${w?`<div class="card qbox"><div class="qtitle">${WH.dir==='pl'?'Powiedz po angielsku':'Powiedz po polsku'}</div>${picHTML(w.pic,'pic')}<div class="tr-big">${ask}</div>
     ${WH.show?`<div class="en-big" style="margin-top:10px;color:var(--good)">${ans}</div><div class="row center"><button class="btn c4" data-act="wheelMark" data-arg="0">❌ Jeszcze nie</button><button class="btn c2" data-act="wheelMark" data-arg="1">✅ Dobrze!</button></div>`
     :`<div class="row center"><button class="btn c3" data-act="wheelShow">👀 Pokaż odpowiedź</button></div>`}</div>`
   :left?`<div class="row center"><button class="btn c7 huge" data-act="spin" ${WH.spinning?'disabled':''}>🎡 Kręć!</button></div>`
-  :`<div class="card result">${mascot('Wszystkie pola zjedzone! 🎉')}<div class="row center"><button class="btn c7 huge" data-act="wheelNew">Nowa runda 🎡</button><button class="btn ghost" data-act="go" data-arg="lesson">Do lekcji</button></div></div>`}`;
+  :`<div class="card result">${mascot('Wszystkie pola zjedzone! 🎉')}<div class="row center"><button class="btn c7 huge" data-act="wheelNew">Nowa runda 🎡</button><button class="btn ghost" data-act="wheelBack">${WH.sid?'Do zestawu':'Do lekcji'}</button></div></div>`}`;
 }
 function spin(){
   if(WH.spinning)return;const free=WH.done.map((d,i)=>d?-1:i).filter(i=>i>=0);if(!free.length)return;
@@ -2116,7 +2118,8 @@ const A={
   giveHw:()=>{const kid=DB.profiles.find(p=>p.id===LESSON.pid);const sets=LESSON.p.only.filter(getSet);if(!sets.length)return toast('Zaznacz zestawy');
     kid.hw={sets:[...sets],note:$('#hw-note').value.trim().slice(0,300),d:Date.now()};kid.only=[...new Set([...(kid.only||[]),...sets])];save();render();toast('Zadanie domowe zadane 📌')},
   clearHw:()=>{const kid=DB.profiles.find(p=>p.id===LESSON.pid);kid.hw=null;save();render();toast('Zadanie usunięte')},
-  openWheel:()=>openWheel(),
+  openWheel:a=>openWheel(a),
+  wheelBack:()=>{const sid=WH&&WH.sid;sid&&getSet(sid)?A.openSet(sid):go('lesson')},
   spin:()=>spin(),
   wheelShow:()=>{WH.show=true;render()},
   wheelMark:a=>{WH.n++;if(a==='1'){WH.ok++;earn(DB.rules.perCorrect);sfx.ok()}WH.done[WH.cur]=true;WH.cur=null;WH.show=false;render()},
