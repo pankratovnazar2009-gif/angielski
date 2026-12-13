@@ -34,7 +34,9 @@ Zdania do układania i rozmowę nauczycielka dopisuje w edytorze zestawu. Unit 3
 - Przy dziecku przycisk **🎓 Lekcja**: nauczycielka wybiera materiał na lekcję i robi z dzieckiem ćwiczenia na swoim ekranie.
 - **🎡 Koło fortuny** (tylko na lekcji): koło losuje słówko po polsku, dziecko mówi je po angielsku (albo odwrotnie).
 - Ćwiczenia z lekcji nie liczą się do postępów dziecka — w domu wszystko jest czyste.
-- **📌 Zadanie domowe**: z lekcji nauczycielka zadaje zestawy (z notatką). Dziecko widzi je na górze konta, a nauczycielka — ile testów zrobiło.
+- **🖍️ Tablica** (osobna dla każdego dziecka, przycisk na lekcji i przy dziecku): strony jasne, w kratkę albo ciemne; długopis, flamaster, zakreślacz, tekst, gumka, kolory, cofnij/ponów, pełny ekran. Zadanie ze zrzutu ekranu: „🖼️ Zadanie z obrazka” albo Ctrl+V — i pisanie po nim.
+- **📌 Zadanie domowe**: nauczycielka sama zaznacza zestawy z aplikacji i/lub strony tablicy (plus opis). Tylko zaznaczone zestawy dostają znaczek 📌. Zadane strony tablicy dziecko otwiera u siebie, pisze odpowiedzi na swojej warstwie i oddaje „✅ Gotowe”; nauczycielka widzi ✍️/✅.
+- **🎡 Koło fortuny**: wybór liczby słówek (4, 8, 12, 16, 20 albo wszystkie).
 
 Dzieci poniżej 10 lat mają łatwiejszy tryb. Aplikacja działa bez dźwięku.
 

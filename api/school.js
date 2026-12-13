@@ -38,6 +38,8 @@ const store = {
   },
 };
 const K_SCHOOL = 'gry:school', kProg = id => 'gry:prog:' + id, kFail = ip => 'gry:fail:' + ip;
+/* tablica dziecka: spis stron + każda strona osobno (obrazek zadania może być duży) */
+const kBoard = id => 'gry:board:' + id, kPage = (id, pid) => 'gry:bp:' + id + ':' + pid;
 
 /* ---------- pomocnicze ---------- */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -103,13 +105,49 @@ function cleanProfile(p, owner) {
   if (!p || !idOk(p.id) || !tokOk(p.token)) return null;
   return { id: p.id, name: String(p.name || '').slice(0, 30), age: +p.age || 11, avatar: String(p.avatar || '🦊').slice(0, 8), theme: String(p.theme || 'slodki').slice(0, 20), only: Array.isArray(p.only) ? p.only.filter(idOk).slice(0, 300) : [], owner, token: p.token,
     lesson: Array.isArray(p.lesson) ? p.lesson.filter(idOk).slice(0, 300) : [],
-    hw: p.hw && Array.isArray(p.hw.sets) ? { sets: p.hw.sets.filter(idOk).slice(0, 100), note: String(p.hw.note || '').slice(0, 300), d: +p.hw.d || Date.now() } : null };
+    hw: p.hw && Array.isArray(p.hw.sets) ? { sets: p.hw.sets.filter(idOk).slice(0, 100), board: Array.isArray(p.hw.board) ? p.hw.board.filter(idOk).slice(0, 30) : [], note: String(p.hw.note || '').slice(0, 300), d: +p.hw.d || Date.now() } : null };
 }
 function findKid(s, id, t) {
   const p = s.profiles.find(x => x.id === id);
   if (!p || !tokOk(t) || !eqHash(sha(p.token), sha(t))) fail(404, 'Link jest nieaktualny. Poproś o nowy.');
   return p;
 }
+/* ---------- tablica ---------- */
+const BG = ['light', 'grid', 'dark'];
+function cleanItems(a) {
+  if (!Array.isArray(a)) return [];
+  return a.slice(0, 3000).map(it => {
+    if (!it || typeof it !== 'object') return null;
+    const c = /^#[0-9a-fA-F]{6}$/.test(it.c) ? it.c : '#222222';
+    if (it.k === 't') return { k: 't', x: +it.x || 0, y: +it.y || 0, s: Math.min(200, +it.s || 40), c, v: String(it.v || '').slice(0, 300) };
+    if (it.k === 's' && Array.isArray(it.p)) return { k: 's', t: ['pen', 'marker', 'hl'].includes(it.t) ? it.t : 'pen', c, w: Math.min(120, +it.w || 4), p: it.p.slice(0, 4000).map(n => Math.round(+n || 0)) };
+    return null;
+  }).filter(Boolean);
+}
+function kidOf(s, who, id) {
+  const p = s.profiles.find(x => x.id === id && (who.role === 'admin' || x.owner === who.id));
+  if (!p) fail(404, 'Nie ma takiego dziecka');
+  return p;
+}
+const boardIdx = async id => (await store.get(kBoard(id))) || { pages: [] };
+function idxEntry(pg) { return { id: pg.id, title: pg.title, bg: pg.bg, img: !!pg.img, n: (pg.items || []).length, kn: ((pg.kid && pg.kid.items) || []).length, kd: (pg.kid && pg.kid.done) || 0, upd: pg.upd }; }
+async function putPage(kid, pg) {
+  if (JSON.stringify(pg).length > 950000) fail(413, 'Strona jest za duża — użyj mniejszego obrazka');
+  pg.upd = Date.now();
+  await store.set(kPage(kid, pg.id), pg);
+  const idx = await boardIdx(kid);
+  const i = idx.pages.findIndex(x => x.id === pg.id);
+  if (i >= 0) idx.pages[i] = idxEntry(pg); else idx.pages.push(idxEntry(pg));
+  await store.set(kBoard(kid), idx);
+  return idx;
+}
+async function dropBoard(kid) {
+  const idx = await boardIdx(kid);
+  await Promise.all(idx.pages.map(x => store.del(kPage(kid, x.id))));
+  await store.del(kBoard(kid));
+}
+const hwPages = p => (p.hw && Array.isArray(p.hw.board) ? p.hw.board : []);
+
 function kidPack(s, p) {
   return { profile: { id: p.id, name: p.name, age: p.age, avatar: p.avatar, theme: p.theme, only: p.only, hw: p.hw || null }, sets: s.sets.filter(x => p.only.includes(x.id)), rewards: s.rewards, rules: s.rules, settings: s.settings };
 }
@@ -150,6 +188,7 @@ const actions = {
       s.profiles = s.profiles.filter(x => x.id !== id);
       s.parents.forEach(p => { p.kids = (p.kids || []).filter(k => k !== id); });
       await store.del(kProg(id));
+      await dropBoard(id);
     }
     for (const raw of (Array.isArray(d.parents) ? d.parents.slice(0, 500) : [])) {
       if (!raw || !idOk(raw.id) || !tokOk(raw.token)) continue;
@@ -219,6 +258,55 @@ const actions = {
         } else fail(400, 'Nieznana operacja');
     await saveSchool(s);
     return staffView(s, who);
+  },
+  /* tablica — nauczycielka (albo administrator) */
+  async boardIndex(s, req, b) { const who = await staff(s, req, b); const p = kidOf(s, who, b.kid); return boardIdx(p.id); },
+  async boardGet(s, req, b) {
+    const who = await staff(s, req, b); const p = kidOf(s, who, b.kid);
+    if (!idOk(b.page)) fail(400, 'Zła strona');
+    return { page: await store.get(kPage(p.id, b.page)) };
+  },
+  async boardSave(s, req, b) {
+    const who = await staff(s, req, b); const p = kidOf(s, who, b.kid);
+    const raw = b.page || {}; if (!idOk(raw.id)) fail(400, 'Zła strona');
+    const old = (await store.get(kPage(p.id, raw.id))) || { id: raw.id, img: null, kid: { items: [], done: 0 } };
+    const pg = { id: raw.id, title: String(raw.title || old.title || 'Strona').slice(0, 40), bg: BG.includes(raw.bg) ? raw.bg : 'light', items: cleanItems(raw.items), img: old.img || null, kid: old.kid || { items: [], done: 0 } };
+    if (raw.img === null) pg.img = null;
+    else if (typeof raw.img === 'string') { if (!/^data:image\/(jpeg|png|webp);base64,/.test(raw.img)) fail(400, 'Zły obrazek'); pg.img = raw.img; }
+    if (Array.isArray(raw.kitems)) pg.kid = { items: cleanItems(raw.kitems), done: raw.kdone ? (old.kid && old.kid.done) || Date.now() : 0 };
+    return { index: await putPage(p.id, pg), upd: pg.upd };
+  },
+  async boardDel(s, req, b) {
+    const who = await staff(s, req, b); const p = kidOf(s, who, b.kid);
+    if (!idOk(b.page)) fail(400, 'Zła strona');
+    await store.del(kPage(p.id, b.page));
+    const idx = await boardIdx(p.id); idx.pages = idx.pages.filter(x => x.id !== b.page); await store.set(kBoard(p.id), idx);
+    return idx;
+  },
+  async boardOrder(s, req, b) {
+    const who = await staff(s, req, b); const p = kidOf(s, who, b.kid);
+    const idx = await boardIdx(p.id); const ord = Array.isArray(b.order) ? b.order : [];
+    idx.pages.sort((x, y) => ord.indexOf(x.id) - ord.indexOf(y.id)); await store.set(kBoard(p.id), idx);
+    return idx;
+  },
+  /* tablica — dziecko widzi tylko strony zadane jako praca domowa i pisze na swojej warstwie */
+  async kidBoard(s, req, b) {
+    const p = findKid(s, b.id, b.t); const hw = hwPages(p);
+    const idx = await boardIdx(p.id);
+    return { pages: hw.map(id => idx.pages.find(x => x.id === id)).filter(Boolean) };
+  },
+  async kidBoardGet(s, req, b) {
+    const p = findKid(s, b.id, b.t);
+    if (!hwPages(p).includes(b.page)) fail(403, 'Ta strona nie jest zadana');
+    return { page: await store.get(kPage(p.id, b.page)) };
+  },
+  async kidBoardSave(s, req, b) {
+    const p = findKid(s, b.id, b.t);
+    if (!hwPages(p).includes(b.page)) fail(403, 'Ta strona nie jest zadana');
+    const pg = await store.get(kPage(p.id, b.page)); if (!pg) fail(404, 'Nie ma tej strony');
+    pg.kid = { items: cleanItems(b.items), done: b.done ? (pg.kid && pg.kid.done) || Date.now() : 0 };
+    await putPage(p.id, pg);
+    return { ok: true, done: pg.kid.done };
   },
   /* dziecko: wchodzi swoim linkiem, bez PIN-u */
   async kidLoad(s, req, b) {

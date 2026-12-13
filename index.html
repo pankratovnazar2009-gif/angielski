@@ -363,6 +363,23 @@
 @media (prefers-reduced-motion:reduce){[data-theme=granat] .khero .gry,[data-theme=bloki] .khero .gry{animation:none}}
 
 /* ============ BAZA ============ */
+/* tablica */
+body.wide #app{max-width:1500px}
+.bwrap{position:relative;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.bwrap canvas{display:block;width:100%;height:100%;border-radius:14px;box-shadow:0 10px 30px -12px rgba(0,0,0,.45),0 0 0 2px rgba(0,0,0,.08);cursor:crosshair;touch-action:none}
+.btools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:10px 0}
+.tbtn{font:inherit;font-weight:800;font-size:15px;min-width:46px;height:46px;padding:0 11px;border-radius:12px;border:2px solid rgba(0,0,0,.12);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.tbtn:disabled{opacity:.4;cursor:default}
+.tbtn.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tbtn .tl{font-size:13px}
+.tsep{width:1px;height:30px;background:rgba(0,0,0,.15);margin:0 4px}
+.bsw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.3);cursor:pointer;padding:0}
+.bsw.on{box-shadow:0 0 0 3px var(--ink),0 0 0 6px #fff}
+.bsize i{display:block;border-radius:50%;background:currentColor}
+.btext{position:absolute;z-index:5;font-family:Nunito,sans-serif;font-weight:800;line-height:1.15;border:2px dashed #3b6fd8;background:rgba(255,255,255,.92);padding:2px 6px;border-radius:8px;min-width:160px;resize:none;outline:none}
+.bstat{font-size:13px;font-weight:800;color:var(--bg-muted)}
+:fullscreen #app{max-width:none;padding:8px 12px}
+@media (max-width:640px){.tbtn .tl{display:none}.tbtn{min-width:42px;height:42px;padding:0 8px}}
 *{box-sizing:border-box}
 html,body{margin:0}
 html{-webkit-text-size-adjust:100%}
@@ -1236,8 +1253,10 @@ function render(){
   if(['adult','edit','assign'].includes(VIEW.name)&&!A_())VIEW={name:loginView()};
   if(LESSON&&VIEW.name==='home')VIEW={name:'lesson'};
   if(['lesson','wheel'].includes(VIEW.name)&&(!LESSON||!A_()))VIEW={name:A_()?'adult':loginView()};
+  if(VIEW.name==='board'&&(!BD||(BD.role==='staff'&&!A_())))VIEW={name:MODE==='kid'?'home':A_()?(LESSON?'lesson':'adult'):loginView()};
+  document.body.classList.toggle('wide',VIEW.name==='board');
   applyTheme();
-  const V={lesson:vLesson,wheel:vWheel,staff:vStaff,ppin:vPPin,loading:vLoading,login:vLogin,broken:vBroken,kids:vKids,home:vHome,set:vSet,cards:vCards,quiz:vQuiz,pairs:vPairs,result:vResult,rule:vRule,shop:vShop,awards:vAwards,adult:vAdult,edit:vEdit,assign:vAssign}[VIEW.name]||vLogin;
+  const V={board:vBoard,lesson:vLesson,wheel:vWheel,staff:vStaff,ppin:vPPin,loading:vLoading,login:vLogin,broken:vBroken,kids:vKids,home:vHome,set:vSet,cards:vCards,quiz:vQuiz,pairs:vPairs,result:vResult,rule:vRule,shop:vShop,awards:vAwards,adult:vAdult,edit:vEdit,assign:vAssign}[VIEW.name]||vLogin;
   $('#app').innerHTML=V(VIEW.arg);
   afterRender();
 }
@@ -1457,7 +1476,7 @@ function vHome(){
   <div class="topbar">${PREVIEW||!adultDevice()?'':`<button class="btn ghost back" data-act="toLanding" aria-label="Wróć do panelu" title="Panel nauczycielki / rodzica">←</button>`}<button class="me" data-act="noop"><span class="av sm">${esc(p.avatar)}</span><b>${esc(p.name)}</b></button><span class="grow"></span><span class="pill gold">⭐ ${balance()}</span>${pp.streak?`<span class="pill">🔥 ${pp.streak}</span>`:''}${canSwitch?`<button class="btn ghost small" data-act="go" data-arg="kids" aria-label="Zmień ucznia">👥</button>`:''}</div>
   <div class="khero">${mascot(greet,groups.length?'happy':'wow')}</div>
   <div class="quick"><button class="btn c7" data-act="go" data-arg="shop"><span>🎁</span>Nagrody</button><button class="btn c5" data-act="go" data-arg="awards"><span>🏅</span>Odznaki</button><button class="btn c3" data-act="go" data-arg="awards"><span>📒</span>Oceny</button><button class="btn c2" data-act="kidTheme"><span>🎨</span>Wygląd</button></div>
-  ${!LESSON&&p.hw&&p.hw.sets.some(getSet)?`<section class="unit"><div class="unit-head"><h2 class="onbg-h">📌 Zadanie domowe</h2></div>${p.hw.note?`<div class="card hwnote">${esc(p.hw.note)}</div>`:''}<div class="sets">${p.hw.sets.map(getSet).filter(Boolean).map(x=>setCard(x,idx++,hwKid(p))).join('')}</div></section>`:''}
+  ${!LESSON&&p.hw&&(p.hw.sets.some(getSet)||(p.hw.board||[]).length||p.hw.note)?`<section class="unit"><div class="unit-head"><h2 class="onbg-h">📌 Zadanie domowe</h2></div>${p.hw.note?`<div class="card hwnote" style="margin-bottom:12px">${esc(p.hw.note)}</div>`:''}${(p.hw.board||[]).length?(()=>{const n=p.hw.board.length;return `<button class="btn c3 huge" style="width:100%;margin-bottom:14px" data-act="${MODE==='kid'&&!PREVIEW?'openKidBoard':'noop'}">🖍️ Zadanie na tablicy (${n} ${n===1?'strona':n<5?'strony':'stron'})</button>`})():''}${p.hw.sets.some(getSet)?`<div class="sets">${p.hw.sets.map(getSet).filter(Boolean).map(x=>setCard(x,idx++,hwKid(p))).join('')}</div>`:''}</section>`:''}
   ${groups.map(([u,sets])=>{const ut=pp.units[u];return `<section class="unit"><div class="unit-head"><h2 class="onbg-h">${esc(u)}</h2>${sets.length>1?`<button class="btn c5 small" data-act="unitTest" data-arg="${esc(u)}">🏆 Wielki test${ut&&ut.best!=null?' · '+ut.best+'%':''}</button>`:''}</div>
     <div class="sets">${sets.map(s=>setCard(s,idx++)).join('')}</div></section>`}).join('')}`;
 }
@@ -1752,8 +1771,8 @@ function vAdult(){
     const kids=myKids();
     body=`${T?`<div class="row" style="margin:0 0 14px"><button class="btn c2" data-act="newKid">➕ Dodaj dziecko</button></div>`:''}
     <div class="tlist">${kids.map(p=>{const sets=Array.isArray(p.only)?p.only.map(getSet).filter(Boolean):[];const tps=[...new Set(sets.map(topicOf))];const ps=T?parentsOf(p.id):[];
-      return `<div class="card kidcard"><div class="kh"><span class="av">${esc(p.avatar)}</span><div class="grow"><b>${esc(p.name)}</b><div class="muted" style="font-size:14px">${p.age} l. · ⭐ ${balance(p.id)}${isAdmin()?' · 👩‍🏫 '+esc(ownerName(p.owner)):''} · ${tps.length?'tematy: '+tps.map(esc).join(', '):'<span style="color:var(--bad)">brak tematów</span>'}${p.hw&&p.hw.sets.length?` · 📌 zadanie: ${p.hw.sets.filter(id=>hwDone(p,id)).length}/${p.hw.sets.length}`:''}</div></div></div>
-      <div class="btns">${T?`<button class="btn small c7" data-act="startLesson" data-arg="${p.id}">🎓 Lekcja</button>`:''}<button class="btn small c1" data-act="assignKid" data-arg="${p.id}">📚 Tematy</button><button class="btn small c3" data-act="kidLink" data-arg="${p.id}">🔗 Link dla dziecka</button><button class="btn small ghost" data-act="previewKid" data-arg="${p.id}">👀 Podgląd</button><button class="btn small ghost" data-act="kidResults" data-arg="${p.id}">📊 Wyniki</button><button class="btn small ghost" data-act="editKid" data-arg="${p.id}" aria-label="Edytuj">✏️</button>${T?`<button class="btn small c4" data-act="delKid" data-arg="${p.id}" aria-label="Usuń">🗑</button>`:''}</div>
+      return `<div class="card kidcard"><div class="kh"><span class="av">${esc(p.avatar)}</span><div class="grow"><b>${esc(p.name)}</b><div class="muted" style="font-size:14px">${p.age} l. · ⭐ ${balance(p.id)}${isAdmin()?' · 👩‍🏫 '+esc(ownerName(p.owner)):''} · ${tps.length?'tematy: '+tps.map(esc).join(', '):'<span style="color:var(--bad)">brak tematów</span>'}${p.hw&&(p.hw.sets.length||(p.hw.board||[]).length)?` · 📌 zadanie${p.hw.sets.length?': '+p.hw.sets.filter(id=>hwDone(p,id)).length+'/'+p.hw.sets.length:''}${(p.hw.board||[]).length?' + 🖍️ tablica':''}`:''}</div></div></div>
+      <div class="btns">${T?`<button class="btn small c7" data-act="startLesson" data-arg="${p.id}">🎓 Lekcja</button><button class="btn small c3" data-act="openBoard" data-arg="${p.id}">🖍️ Tablica</button>`:''}<button class="btn small c1" data-act="assignKid" data-arg="${p.id}">📚 Tematy</button><button class="btn small c3" data-act="kidLink" data-arg="${p.id}">🔗 Link dla dziecka</button><button class="btn small ghost" data-act="previewKid" data-arg="${p.id}">👀 Podgląd</button><button class="btn small ghost" data-act="kidResults" data-arg="${p.id}">📊 Wyniki</button><button class="btn small ghost" data-act="editKid" data-arg="${p.id}" aria-label="Edytuj">✏️</button>${T?`<button class="btn small c4" data-act="delKid" data-arg="${p.id}" aria-label="Usuń">🗑</button>`:''}</div>
       ${T?`<div class="btns" style="align-items:center">${ps.map(x=>`<span class="pill">👨‍👩‍👧 ${esc(x.name)}${x.ph||x.hasPin||x.newPin?' 🔒':''}</span><button class="btn small c5" data-act="parentLink" data-arg="${x.id}">🔗 Link dla rodzica</button><button class="btn small ghost" data-act="delParent" data-arg="${x.id}|${p.id}" aria-label="Odłącz rodzica">✕</button>`).join('')}<button class="btn small ghost" data-act="parentDlg" data-arg="${p.id}">➕ Rodzic</button></div>`:''}</div>`}).join('')||`<p class="onbg-muted">${T?'Nie ma jeszcze dzieci. Dodaj pierwsze!':'Brak dziecka. Poproś nauczycielkę o nowy link.'}</p>`}</div>
     <div class="card" style="margin-top:16px"><h3>🔗 Jak to działa?</h3><p class="help" style="font-size:15px">${SERVER?(T?`Dziecko nie ma loginu ani PIN-u — jego kluczem jest osobisty link („🔗 Link dla dziecka”, z kodem QR). Link działa zawsze: nowe tematy dziecko zobaczy od razu, a jego postępy i wyniki widzisz tutaj (📊 Wyniki).<br>Rodzica dodajesz przyciskiem „➕ Rodzic” przy dziecku — dostaje swój link i widzi tylko swoje dziecko.`:`Wybierz dziecku tematy (📚), a potem otwórz „🔗 Link dla dziecka” na telefonie dziecka. Zmiany tematów dziecko zobaczy od razu, a wyniki widzisz w „📊 Wyniki”.`):`${T?`Dziecko nie ma loginu ani hasła — jego kluczem jest osobisty link („🔗 Link dla dziecka”, z kodem QR). Po otwarciu dziecko od razu jest na swoim koncie i nie widzi panelu dorosłych.<br>Rodzica dodajesz przyciskiem „➕ Rodzic” przy dziecku. Rodzic dostaje swój link: widzi tylko swoje dziecko, wybiera mu tematy z Twojej bazy i robi link dla dziecka.`:`Wybierz dziecku tematy (📚), potem kliknij „🔗 Link dla dziecka” i otwórz ten link na telefonie dziecka. Dziecko od razu trafi na swoje konto.`}<br>Gdyby panel był potrzebny na telefonie dziecka, dopisz do adresu <code>#dorosly</code>.`}</p></div>`;
   }else if(TTAB==='topics'){
@@ -1806,43 +1825,52 @@ function vAdult(){
 function startLesson(pid){
   const kid=DB.profiles.find(p=>p.id===pid);if(!kid)return;
   const sel=(Array.isArray(kid.lesson)&&kid.lesson.length?kid.lesson:(kid.only||[])).filter(getSet);
-  LESSON={pid,p:{...kid,id:'__lesson',only:sel},prog:{}};PREVIEW=false;go('lesson');
+  LESSON={pid,p:{...kid,id:'__lesson',only:sel},prog:{},hw:{sets:[],board:[],note:''},bpages:SERVER?null:[]};PREVIEW=false;go('lesson');lessonBoardIdx();
 }
+async function lessonBoardIdx(){if(!SERVER||!LESSON)return;const L=LESSON;try{const r=await api('boardIndex',{...STAFF,kid:L.pid});if(LESSON===L){L.bpages=r.pages||[];if(VIEW.name==='lesson')render()}}catch(e){if(LESSON===L){L.bpages=[];if(VIEW.name==='lesson')render()}}}
 /* na urządzeniu dziecka postęp jest pod DB.progress[id dziecka] — ten sam co P() */
 const hwKid=p=>({id:DB.cur,hw:p.hw});
 function hwDone(kid,sid){const hw=kid.hw;if(!hw)return false;const st=(DB.progress[kid.id]||{}).sets?.[sid];return !!st&&(st.history||[]).some(h=>h.d>hw.d)}
-function hwInfo(kid){
-  const hw=kid.hw;if(!hw||!hw.sets.length)return '<p class="muted">Brak zadania domowego.</p>';
-  const sets=hw.sets.map(getSet).filter(Boolean);const done=sets.filter(x=>hwDone(kid,x.id)).length;
-  return `<p class="help">Zadane ${fmtDate(hw.d)} · zrobione testy: <b>${done}/${sets.length}</b></p>${hw.note?`<p class="hwnote">„${esc(hw.note)}”</p>`:''}<div class="chips" style="margin:6px 0">${sets.map(x=>`<span class="pill">${hwDone(kid,x.id)?'✅':'⏳'} ${esc(x.icon)} ${esc(x.name)}</span>`).join('')}</div>`;
+function hwInfo(kid,bpages){
+  const hw=kid.hw,bd=(hw&&hw.board)||[];if(!hw||(!hw.sets.length&&!bd.length&&!hw.note))return '<p class="muted">Brak zadania domowego.</p>';
+  const sets=hw.sets.map(getSet).filter(Boolean),done=sets.filter(x=>hwDone(kid,x.id)).length;
+  const pst=id=>{const e=(bpages||[]).find(p=>p.id===id);if(!e)return '📌';return e.kd&&e.kd>hw.d?'✅':e.kn?'✍️':'⏳'};
+  return `<p class="help">Zadane ${fmtDate(hw.d)}${sets.length?` · zrobione testy: <b>${done}/${sets.length}</b>`:''}${bd.length?` · tablica: <b>${bd.length}</b> str.`:''}</p>${hw.note?`<p class="hwnote">„${esc(hw.note)}”</p>`:''}<div class="chips" style="margin:6px 0">${sets.map(x=>`<span class="pill">${hwDone(kid,x.id)?'✅':'⏳'} ${esc(x.icon)} ${esc(x.name)}</span>`).join('')}${bd.map(id=>{const i=(bpages||[]).findIndex(p=>p.id===id);return `<span class="pill">${pst(id)} 🖍️ ${i>=0?'Strona '+(i+1):'tablica'}</span>`}).join('')}</div>${bd.length&&bpages?'<p class="help">✍️ dziecko pisze · ✅ oddało · ⏳ jeszcze nie zaczęło</p>':''}`;
 }
 function vLesson(){
   const L=LESSON,kid=DB.profiles.find(p=>p.id===L.pid);if(!kid){LESSON=null;return vAdult()}
+  afterHooks.push(()=>{const t=$('#hw-note');if(t)t.oninput=()=>{L.hw.note=t.value}});
   const sel=L.p.only,sets=sel.map(getSet).filter(Boolean);
   return `<div class="topbar"><button class="btn ghost back" data-act="endLesson" aria-label="Zakończ lekcję">←</button><h1 class="grow">🎓 Lekcja: ${esc(kid.avatar)} ${esc(kid.name)}</h1><span class="pill gold">⭐ ${balance()}</span></div>
-  ${mascot(sets.length?'Zaczynamy lekcję! Zakręć kołem albo wybierz zestaw 👇':'Wybierz materiał na lekcję 👇')}
-  ${sets.length?`<div class="row" style="margin:0 0 16px"><button class="btn c7 huge" data-act="openWheel">🎡 Koło fortuny</button></div><div class="sets">${sets.map((x,i)=>setCard(x,i)).join('')}</div>`:''}
+  ${mascot(sets.length?'Zaczynamy lekcję! Tablica, koło albo zestaw 👇':'Otwórz tablicę albo wybierz materiał na lekcję 👇')}
+  <div class="row" style="margin:0 0 16px"><button class="btn c3 huge" data-act="openBoard" data-arg="${kid.id}">🖍️ Tablica</button>${sets.length?'<button class="btn c7 huge" data-act="openWheel">🎡 Koło fortuny</button>':''}</div>
+  ${sets.length?`<div class="sets">${sets.map((x,i)=>setCard(x,i)).join('')}</div>`:''}
   <div class="card" style="margin-top:18px"><h3>📚 Materiał na lekcję</h3><p class="help">Zaznacz zestawy na tę lekcję (zapamiętam je na następny raz). Ćwiczenia na lekcji nie liczą się do zadania domowego — w domu dziecko zaczyna od zera.</p>
   ${topics(DB.sets).map(([u,ss])=>`<div style="margin-top:10px"><b>${esc(u)}</b><div class="chips" style="margin-top:6px">${ss.map(x=>`<button class="chip ${sel.includes(x.id)?'on':''}" data-act="lessonSet" data-arg="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}</div></div>`).join('')}</div>
-  <div class="card" style="margin-top:16px"><h3>📌 Zadanie domowe</h3>${hwInfo(kid)}
-  <label class="lbl" for="hw-note">Co dziecko ma zrobić w domu (nieobowiązkowe)</label><textarea id="hw-note" class="inp" rows="2" style="min-height:0" maxlength="300" placeholder="np. Naucz się nowych słówek i napisz test">${esc(kid.hw?.note||'')}</textarea>
-  <div class="row"><button class="btn c2" data-act="giveHw" ${sets.length?'':'disabled'}>📌 Zadaj zestawy z lekcji</button>${kid.hw?`<button class="btn ghost small" data-act="clearHw">Usuń zadanie</button>`:''}</div>
-  <p class="help">Dziecko zobaczy zadanie na górze swojego konta, a Ty — czy zrobiło testy.</p></div>`;
+  <div class="card" style="margin-top:16px"><h3>📌 Zadanie domowe</h3>${hwInfo(kid,L.bpages)}
+  <p class="help" style="margin-top:12px">Zaznacz tylko to, co zadajesz — tylko to dostanie znaczek 📌 u dziecka.</p>
+  <div class="lbl">1. Zestawy do nauki w aplikacji</div>
+  ${topics(DB.sets).map(([u,ss])=>`<div style="margin-top:8px"><b>${esc(u)}</b><div class="chips" style="margin-top:6px">${ss.map(x=>{const on=L.hw.sets.includes(x.id);return `<button class="chip ${on?'on':''}" data-act="hwSet" data-arg="${x.id}">${on?'📌 ':''}${esc(x.icon)} ${esc(x.name)}</button>`}).join('')}</div></div>`).join('')}
+  <div class="lbl">2. Strony z tablicy</div>
+  ${L.bpages==null?'<p class="help">Ładuję tablicę…</p>':L.bpages.length?`<div class="chips">${L.bpages.map((p,i)=>{const on=L.hw.board.includes(p.id);return `<button class="chip ${on?'on':''}" data-act="hwPage" data-arg="${p.id}">${on?'📌 ':''}🖍️ Strona ${i+1}${p.img?' 🖼️':''}</button>`}).join('')}</div><p class="help">Dziecko dostanie u siebie tylko zaznaczone strony i napisze na nich odpowiedzi.</p>`:'<p class="help">Na tablicy nie ma jeszcze stron — otwórz „🖍️ Tablica” u góry.</p>'}
+  <label class="lbl" for="hw-note">3. Co dziecko ma zrobić (opis, nieobowiązkowo)</label><textarea id="hw-note" class="inp" rows="2" style="min-height:0" maxlength="300" placeholder="np. Naucz się słówek z 3.2 i zrób zadanie na tablicy">${esc(L.hw.note||'')}</textarea>
+  <div class="row"><button class="btn c2" data-act="giveHw">📌 Zadaj</button>${kid.hw?`<button class="btn ghost small" data-act="clearHw">Usuń zadanie</button>`:''}</div>
+  <p class="help">Dziecko zobaczy zadanie na górze swojego konta, a Ty — co już zrobiło.</p></div>`;
 }
 let WH=null;
 const WCOL=['#ff6b6b','#ffb547','#ffd43b','#51cf66','#4dabf7','#9775fa','#f783ac','#22b8cf','#ff922b','#94d82d'];
-function wheelRound(){const n=Math.min(10,WH.all.length);if(WH.next+n>WH.all.length){WH.all=shuffle(WH.all);WH.next=0}WH.seg=WH.all.slice(WH.next,WH.next+n);WH.next+=n;WH.done=WH.seg.map(()=>false);WH.cur=null;WH.show=false}
+function wheelRound(){const n=Math.min(WH.size||20,WH.all.length,20);if(WH.next+n>WH.all.length){WH.all=shuffle(WH.all);WH.next=0}WH.seg=WH.all.slice(WH.next,WH.next+n);WH.next+=n;WH.done=WH.seg.map(()=>false);WH.cur=null;WH.show=false}
 /* koło z całej lekcji albo tylko z jednego zestawu (sid) */
 function openWheel(sid){
   const set=sid?getSet(sid):null;
   const words=set?set.words:LESSON.p.only.map(getSet).filter(Boolean).flatMap(x=>x.words);
   if(words.length<2)return toast(set?'W tym zestawie jest za mało słówek':'W wybranych zestawach nie ma słówek');
-  WH={all:shuffle(words),next:0,rot:0,dir:'pl',ok:0,n:0,spinning:false,sid:set?set.id:null};wheelRound();go('wheel');
+  WH={all:shuffle(words),next:0,rot:0,dir:'pl',ok:0,n:0,spinning:false,sid:set?set.id:null,size:8};wheelRound();go('wheel');
 }
 function wheelSVG(){
   const n=WH.seg.length,a=360/n,R=150,P=d=>[Math.cos((d-90)*Math.PI/180)*R,Math.sin((d-90)*Math.PI/180)*R];
   const segs=WH.seg.map((w,i)=>{const [x1,y1]=P(i*a-a/2),[x2,y2]=P(i*a+a/2);const lab=WH.done[i]?'✓':(w.pic&&!w.pic.startsWith('prep:')?w.pic:String(i+1));
-    return `<path d="M0 0L${x1.toFixed(1)} ${y1.toFixed(1)}A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}Z" fill="${WH.done[i]?'#ced4da':WCOL[i%WCOL.length]}" stroke="#2b2540" stroke-width="3"/><text transform="rotate(${i*a}) translate(0 ${-R*.66})" text-anchor="middle" dominant-baseline="middle" font-size="${n>8?26:30}" font-weight="900" fill="#2b2540">${esc(lab)}</text>`}).join('');
+    return `<path d="M0 0L${x1.toFixed(1)} ${y1.toFixed(1)}A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}Z" fill="${WH.done[i]?'#ced4da':WCOL[i%WCOL.length]}" stroke="#2b2540" stroke-width="3"/><text transform="rotate(${i*a}) translate(0 ${-R*.66})" text-anchor="middle" dominant-baseline="middle" font-size="${n>20?15:n>14?19:n>8?24:30}" font-weight="900" fill="#2b2540">${esc(lab)}</text>`}).join('');
   return `<div class="wheelwrap"><div class="wpointer">🔻</div><svg viewBox="-160 -160 320 320" class="wheel" id="wheel" style="transform:rotate(${WH.rot}deg)">${segs}<circle r="22" fill="#fff" stroke="#2b2540" stroke-width="3"/><text text-anchor="middle" dominant-baseline="middle" font-size="22">😋</text></svg></div>`;
 }
 function vWheel(){
@@ -1850,6 +1878,7 @@ function vWheel(){
   const ask=w?(WH.dir==='pl'?trHTML(w):esc(w.en)):'',ans=w?(WH.dir==='pl'?esc(w.en):trHTML(w)):'';
   return `<div class="topbar"><button class="btn ghost back" data-act="wheelBack" aria-label="Wróć">←</button><h1 class="grow">🎡 Koło fortuny${WH.sid&&getSet(WH.sid)?'<br><small style="font-size:15px">'+esc(getSet(WH.sid).icon+' '+getSet(WH.sid).name)+'</small>':''}</h1><span class="pill">✅ ${WH.ok} / ${WH.n}</span></div>
   <div class="chips" style="justify-content:center;margin-bottom:10px"><button class="chip ${WH.dir==='pl'?'on':''}" data-act="wheelDir" data-arg="pl">🇵🇱 → 🇬🇧</button><button class="chip ${WH.dir==='en'?'on':''}" data-act="wheelDir" data-arg="en">🇬🇧 → 🇵🇱</button></div>
+  <div class="chips" style="justify-content:center;margin-bottom:10px;align-items:center"><b class="onbg-muted" style="font-size:15px">Ile słówek:</b>${[...[4,8,12,16].filter(n=>n<WH.all.length),WH.all.length<=20?0:20].map(n=>`<button class="chip ${(WH.size||0)===n?'on':''}" data-act="wheelSize" data-arg="${n}">${n||'Wszystkie ('+WH.all.length+')'}</button>`).join('')}</div>
   ${wheelSVG()}
   ${w?`<div class="card qbox"><div class="qtitle">${WH.dir==='pl'?'Powiedz po angielsku':'Powiedz po polsku'}</div>${picHTML(w.pic,'pic')}<div class="tr-big">${ask}</div>
     ${WH.show?`<div class="en-big" style="margin-top:10px;color:var(--good)">${ans}</div><div class="row center"><button class="btn c4" data-act="wheelMark" data-arg="0">❌ Jeszcze nie</button><button class="btn c2" data-act="wheelMark" data-arg="1">✅ Dobrze!</button></div>`
@@ -1866,6 +1895,159 @@ function spin(){
   WH.rot=target;
   setTimeout(()=>{WH.spinning=false;WH.cur=i;WH.show=false;if(VIEW.name==='wheel')render()},matchMedia('(prefers-reduced-motion: reduce)').matches?50:3300);
 }
+
+/* ================= tablica (osobna dla każdego dziecka) ================= */
+const BW=1600,BH=1000;
+const BCOL=['#1f2430','#e03131','#1c7ed6','#2f9e44','#f08c00','#9c36b5','#ffffff','#fcc419'];
+const BTOOLS={pen:{n:'Długopis',i:'✏️',w:[4,7,12]},marker:{n:'Flamaster',i:'🖊️',w:[12,20,30]},hl:{n:'Zakreślacz',i:'🖍️',w:[28,44,64]},text:{n:'Tekst',i:'🔤',w:[44,64,96]},eraser:{n:'Gumka',i:'🧽',w:[16,32,56]}};
+let BD=null;
+const bNewState=(role,kid)=>({role,kid,pages:[],i:0,page:null,tool:'pen',color:role==='kid'?'#1c7ed6':BCOL[0],sz:role==='kid'?1:0,undo:[],redo:[],loading:true,dirty:false,imgDirty:false,kidDirty:false});
+const bReq=(a,o)=>BD.role==='kid'?api('kid'+a[0].toUpperCase()+a.slice(1),{id:KEY[0],t:KEY[1],...o}):api(a,{...STAFF,kid:BD.kid,...o});
+async function openBoard(kidId){
+  if(!SERVER)return toast('Tablica działa tylko na wspólnym serwerze');
+  await boardFlush();BD=bNewState('staff',kidId);go('board');
+  try{const idx=await api('boardIndex',{...STAFF,kid:kidId});if(!BD||BD.kid!==kidId)return;BD.pages=idx.pages||[];
+    if(BD.pages.length)await boardLoad(0);else bNewPage()}
+  catch(e){toast('⚠️ '+e.message)}
+  if(BD){BD.loading=false;render()}
+}
+async function openKidBoard(){
+  BD=bNewState('kid',KEY[0]);go('board');
+  try{const r=await api('kidBoard',{id:KEY[0],t:KEY[1]});BD.pages=r.pages||[];if(BD.pages.length)await boardLoad(0)}
+  catch(e){toast('⚠️ '+e.message)}
+  if(BD){BD.loading=false;render()}
+}
+async function boardLoad(i){
+  await boardFlush();if(!BD)return;
+  BD.i=i;BD.page=null;BD.imgEl=null;BD.undo=[];BD.redo=[];render();
+  const id=BD.pages[i].id;
+  const r=BD.role==='kid'?await api('kidBoardGet',{id:KEY[0],t:KEY[1],page:id}):await api('boardGet',{...STAFF,kid:BD.kid,page:id});
+  if(!BD||BD.pages[BD.i]?.id!==id)return;
+  const pg=r.page||{id,title:BD.pages[i].title||'Strona',bg:'light',items:[],img:null};
+  pg.items=pg.items||[];pg.kid=pg.kid||{items:[],done:0};pg.kid.items=pg.kid.items||[];
+  BD.page=pg;bImgEl();render();
+}
+function bImgEl(){BD.imgEl=null;if(!BD.page.img)return;const im=new Image(),pg=BD.page;im.onload=()=>{if(BD&&BD.page===pg){BD.imgEl=im;bDraw()}};im.src=pg.img}
+function bNewPage(){
+  const id='g'+uid()+uid().slice(0,3),pg={id,title:'Strona '+(BD.pages.length+1),bg:BD.page?BD.page.bg:'light',items:[],img:null,kid:{items:[],done:0}};
+  BD.pages.push({id,title:pg.title,bg:pg.bg});BD.i=BD.pages.length-1;BD.page=pg;BD.imgEl=null;BD.undo=[];BD.redo=[];bMark();render();
+}
+function bStat(t){const e=$('#bstat');if(e)e.textContent=t}
+function bMark(kidTouched){if(kidTouched)BD.kidDirty=true;BD.dirty=true;bStat('zapisuję…');clearTimeout(BD.t);BD.t=setTimeout(bSave,1200)}
+async function bSave(){
+  if(!BD||!BD.page||!BD.dirty)return;clearTimeout(BD.t);
+  const b=BD,pg=b.page,img=b.imgDirty,kd=b.kidDirty;b.dirty=false;b.imgDirty=false;b.kidDirty=false;
+  try{
+    if(b.role==='kid')await api('kidBoardSave',{id:KEY[0],t:KEY[1],page:pg.id,items:pg.kid.items,done:!!pg.kid.done});
+    else{const page={id:pg.id,title:pg.title,bg:pg.bg,items:pg.items};if(img)page.img=pg.img;if(kd){page.kitems=pg.kid.items;page.kdone=!!pg.kid.done}
+      const r=await api('boardSave',{...STAFF,kid:b.kid,page});if(BD===b){const cur=b.pages[b.i]?.id;b.pages=r.index.pages;const j=b.pages.findIndex(x=>x.id===cur);if(j>=0)b.i=j}}
+    if(BD===b&&!b.dirty)bStat('✓ zapisane');
+  }catch(e){b.dirty=true;b.imgDirty=b.imgDirty||img;b.kidDirty=b.kidDirty||kd;bStat('⚠️ nie zapisano');toast('⚠️ Tablica: '+e.message)}
+}
+async function boardFlush(){if(BD&&BD.dirty)await bSave()}
+const hwKidOf=()=>BD&&BD.role==='staff'?DB.profiles.find(p=>p.id===BD.kid):null;
+function vBoard(){
+  const isKid=BD.role==='kid',kid=hwKidOf(),pg=BD.page,hwB=(kid&&kid.hw&&kid.hw.board)||[];
+  if(pg)afterHooks.push(bSetup);
+  return `<div class="topbar"><button class="btn ghost back" data-act="boardBack" aria-label="Wróć">←</button><h1 class="grow">🖍️ Tablica${isKid?'':' · '+esc(kid?kid.avatar+' '+kid.name:'')}</h1><span class="bstat" id="bstat"></span>${isKid&&pg?`<button class="btn ${pg.kid.done?'c6':'c2'} small" data-act="bDone">${pg.kid.done?'✅ Oddane':'✅ Gotowe — oddaję'}</button>`:''}<button class="btn ghost back" data-act="bFull" title="Pełny ekran" aria-label="Pełny ekran">⛶</button></div>
+  <div class="btools">${BD.pages.map((p,i)=>`<button class="tbtn ${i===BD.i?'on':''}" data-act="bPage" data-arg="${i}" title="${esc(p.title||'')}">${i+1}${p.img?' 🖼️':''}${hwB.includes(p.id)?' 📌':''}${!isKid&&(p.kd||p.kn)?' ✍️':''}</button>`).join('')}${isKid?'':`<button class="tbtn" data-act="bNew">➕ Nowa strona</button>`}</div>
+  ${!pg?`<div class="card center" style="padding:40px">${BD.loading||BD.pages.length?'Ładuję tablicę… ⏳':'Nauczycielka nie zadała jeszcze nic na tablicy 🙂'}</div>`:`<div class="bwrap" id="bwrap"><canvas id="bcv" aria-label="Tablica"></canvas></div>
+  <div class="btools">${Object.entries(BTOOLS).map(([k,t])=>`<button class="tbtn ${BD.tool===k?'on':''}" data-act="bTool" data-arg="${k}" title="${t.n}">${t.i}<span class="tl">${t.n}</span></button>`).join('')}
+  <span class="tsep"></span>${[0,1,2].map(i=>`<button class="tbtn bsize ${BD.sz===i?'on':''}" data-act="bSize" data-arg="${i}" title="Grubość" aria-label="Grubość ${i+1}"><i style="width:${5+i*7}px;height:${5+i*7}px"></i></button>`).join('')}
+  <span class="tsep"></span>${BCOL.map(c=>`<button class="bsw ${BD.color===c?'on':''}" style="background:${c}" data-act="bColor" data-arg="${c}" aria-label="Kolor ${c}"></button>`).join('')}</div>
+  <div class="btools"><button class="tbtn" data-act="bUndo" ${BD.undo.length?'':'disabled'}>↶ Cofnij</button><button class="tbtn" data-act="bRedo" ${BD.redo.length?'':'disabled'}>↷ Ponów</button>
+  ${isKid?`<button class="tbtn" data-act="bClear">🗑️ Wyczyść moje</button>`:`<button class="tbtn" data-act="bImg">🖼️ Zadanie z obrazka</button><button class="tbtn" data-act="bBg">${pg.bg==='dark'?'🌙 Ciemna':pg.bg==='grid'?'📐 Kratka':'☀️ Jasna'}</button>${pg.img?`<button class="tbtn" data-act="bImgDel">✖ Bez obrazka</button>`:''}<button class="tbtn" data-act="bClear">🧹 Wyczyść</button><button class="tbtn" data-act="bDel">🗑️ Usuń stronę</button>`}</div>
+  ${isKid?`<p class="help center">Pisz odpowiedzi na tablicy, a na koniec naciśnij „✅ Gotowe”. Pani zobaczy, co napisałeś.</p>`:`<input type="file" id="bfile" accept="image/*" hidden><p class="help center">Zadanie ze zrzutu ekranu: „🖼️ Zadanie z obrazka” albo po prostu wklej (Ctrl+V). Pisz po nim długopisem, flamastrem albo zakreślaczem. ${pg.kid.items.length?'✍️ Na tej stronie są odpowiedzi dziecka.':''}</p>`}`}`;
+}
+function bSetup(){
+  const wrap=$('#bwrap'),cv=$('#bcv');if(!wrap||!cv||!BD)return;
+  const full=!!document.fullscreenElement,top=wrap.getBoundingClientRect().top+scrollY;
+  const availH=Math.max(240,innerHeight-(full?190:Math.min(top,140)+170));
+  const w=Math.max(260,Math.min(wrap.parentElement.clientWidth,availH*BW/BH)),h=w*BH/BW;
+  wrap.style.width=w+'px';wrap.style.height=h+'px';
+  const dpr=Math.min(3,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  BD.cv=cv;BD.k=w/BW;BD.dpr=dpr;
+  cv.onpointerdown=bDown;cv.onpointermove=bMove;cv.onpointerup=cv.onpointercancel=bUp;
+  const fi=$('#bfile');if(fi)fi.onchange=e=>{bLoadImg(e.target.files[0]);e.target.value=''};
+  bDraw();
+}
+function bItem(c,it){
+  if(it.k==='t'){c.globalAlpha=1;c.fillStyle=it.c;c.font='800 '+it.s+'px Nunito, sans-serif';c.textBaseline='top';String(it.v).split('\n').forEach((l,i)=>c.fillText(l,it.x,it.y+i*it.s*1.15));return}
+  const p=it.p;if(!p||p.length<2)return;
+  c.globalAlpha=it.t==='hl'?.38:1;c.strokeStyle=it.c;c.lineWidth=it.w;c.lineCap=it.t==='hl'?'butt':'round';c.lineJoin='round';
+  c.beginPath();c.moveTo(p[0],p[1]);
+  if(p.length===2)c.lineTo(p[0]+.5,p[1]+.01);
+  for(let i=2;i<p.length-2;i+=2)c.quadraticCurveTo(p[i],p[i+1],(p[i]+p[i+2])/2,(p[i+1]+p[i+3])/2);
+  if(p.length>2)c.lineTo(p[p.length-2],p[p.length-1]);
+  c.stroke();c.globalAlpha=1;
+}
+function bDraw(){
+  if(!BD||!BD.cv||!BD.page)return;const c=BD.cv.getContext('2d'),pg=BD.page;
+  c.setTransform(BD.dpr*BD.k,0,0,BD.dpr*BD.k,0,0);
+  c.fillStyle=pg.bg==='dark'?'#1f2d2b':'#ffffff';c.fillRect(0,0,BW,BH);
+  if(pg.bg==='grid'){c.strokeStyle='#d3e3f6';c.lineWidth=1.5;c.beginPath();for(let x=40;x<BW;x+=40){c.moveTo(x,0);c.lineTo(x,BH)}for(let y=40;y<BH;y+=40){c.moveTo(0,y);c.lineTo(BW,y)}c.stroke()}
+  if(BD.imgEl){const im=BD.imgEl,k=Math.min(BW/im.width,BH/im.height),w=im.width*k,h=im.height*k;c.drawImage(im,(BW-w)/2,(BH-h)/2,w,h)}
+  pg.items.forEach(it=>bItem(c,it));pg.kid.items.forEach(it=>bItem(c,it));
+  if(BD.cur)bItem(c,BD.cur);
+}
+const bLayer=()=>BD.role==='kid'?BD.page.kid.items:BD.page.items;
+const bSnapNow=()=>({a:JSON.stringify(BD.page.items),b:JSON.stringify(BD.page.kid.items)});
+function bSnap(){BD.undo.push(bSnapNow());if(BD.undo.length>60)BD.undo.shift();BD.redo=[]}
+function bRestore(from,to){const sn=from.pop();if(!sn)return;to.push(bSnapNow());const kidCh=sn.b!==JSON.stringify(BD.page.kid.items);BD.page.items=JSON.parse(sn.a);BD.page.kid.items=JSON.parse(sn.b);bMark(kidCh&&BD.role==='staff');render()}
+function bPt(e){const r=BD.cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)/BD.k),Math.round((e.clientY-r.top)/BD.k)]}
+function bDown(e){
+  if(!BD||!BD.page||e.button>0)return;e.preventDefault();const [x,y]=bPt(e),t=BD.tool,w=BTOOLS[t].w[BD.sz];
+  if(t==='text')return bText(x,y);
+  try{BD.cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(t==='eraser'){bSnap();BD.erasing={hit:false,kid:false};bErase(x,y,w);return}
+  BD.cur={k:'s',t,c:BD.color,w,p:[x,y]};bDraw();
+}
+function bMove(e){
+  if(!BD||!BD.page)return;
+  if(BD.erasing){const [x,y]=bPt(e);bErase(x,y,BTOOLS.eraser.w[BD.sz]);return}
+  if(!BD.cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  (evs.length?evs:[e]).forEach(ev=>{const [x,y]=bPt(ev),p=BD.cur.p;if(Math.abs(p[p.length-2]-x)+Math.abs(p[p.length-1]-y)>=2)p.push(x,y)});bDraw();
+}
+function bUp(){
+  if(!BD||!BD.page)return;
+  if(BD.erasing){const er=BD.erasing;BD.erasing=null;if(er.hit){bMark(er.kid);render()}else BD.undo.pop();return}
+  if(!BD.cur)return;bSnap();bLayer().push(BD.cur);BD.cur=null;bMark();render();
+}
+function bHit(it,x,y,r){
+  if(it.k==='t'){const ls=String(it.v).split('\n'),w=Math.max(...ls.map(l=>l.length))*it.s*.58,h=ls.length*it.s*1.15;return x>=it.x-r&&x<=it.x+w+r&&y>=it.y-r&&y<=it.y+h+r}
+  const p=it.p,rr=(r+it.w/2)**2;for(let i=0;i<p.length;i+=2){if((p[i]-x)**2+(p[i+1]-y)**2<=rr)return true}return false;
+}
+function bErase(x,y,w){
+  const r=w/2,pg=BD.page;
+  const cut=arr=>{const n=arr.length;const keep=arr.filter(it=>!bHit(it,x,y,r));return [keep,keep.length!==n]};
+  if(BD.role==='staff'){const [a,ch]=cut(pg.items);if(ch){pg.items=a;BD.erasing.hit=true}}
+  const [b,ch2]=cut(pg.kid.items);if(ch2){pg.kid.items=b;BD.erasing.hit=true;BD.erasing.kid=true}
+  bDraw();
+}
+function bText(x,y){
+  const wrap=$('#bwrap');if(!wrap)return;const s=BTOOLS.text.w[BD.sz],inp=document.createElement('textarea');
+  inp.className='btext';inp.rows=1;inp.style.left=(x*BD.k)+'px';inp.style.top=(y*BD.k)+'px';inp.style.color=BD.color==='#ffffff'&&BD.page.bg!=='dark'?'#1f2430':BD.color;inp.style.fontSize=Math.max(14,s*BD.k)+'px';
+  if(BD.page.bg==='dark')inp.style.background='rgba(31,45,43,.92)';inp.placeholder='Pisz…';wrap.appendChild(inp);setTimeout(()=>inp.focus(),0);
+  let done=false;const fin=()=>{if(done)return;done=true;const v=inp.value.replace(/\s+$/,'');inp.remove();if(v.trim()&&BD&&BD.page){bSnap();bLayer().push({k:'t',x,y,s,c:BD.color,v});bMark();render()}};
+  inp.oninput=()=>{inp.rows=Math.min(8,inp.value.split('\n').length)};
+  inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();fin()}if(e.key==='Escape'){inp.value='';fin()}};
+  inp.onblur=fin;
+}
+function bLoadImg(file){
+  if(!file||!BD||!BD.page||BD.role!=='staff')return;const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(url);const k=Math.min(1,BW/im.width,BH/im.height),cw=Math.round(im.width*k),ch=Math.round(im.height*k);
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cw,ch);x.drawImage(im,0,0,cw,ch);
+    let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>650000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}
+    BD.page.img=d;BD.imgDirty=true;if(BD.pages[BD.i])BD.pages[BD.i].img=true;bImgEl();bMark();render();toast('Zadanie jest na tablicy 🖼️')};
+  im.onerror=()=>{URL.revokeObjectURL(url);toast('Nie mogę otworzyć tego obrazka')};im.src=url;
+}
+document.addEventListener('paste',e=>{
+  if(VIEW.name!=='board'||!BD||BD.role!=='staff'||!BD.page||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
+  const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();bLoadImg(it.getAsFile())}
+});
+addEventListener('resize',()=>{if(VIEW.name==='board')bSetup()});
+document.addEventListener('fullscreenchange',()=>{if(VIEW.name==='board')setTimeout(bSetup,60)});
+addEventListener('beforeunload',()=>{if(BD&&BD.dirty)bSave()});
 
 /* wybór tematów dla dziecka */
 let ASSIGN=null;
@@ -2115,16 +2297,44 @@ const A={
   startLesson:a=>startLesson(a),
   endLesson:()=>{LESSON=null;WH=null;Q=null;TTAB='kids';go('adult')},
   lessonSet:a=>{const o=LESSON.p.only;const i=o.indexOf(a);i>=0?o.splice(i,1):o.push(a);const kid=DB.profiles.find(p=>p.id===LESSON.pid);if(kid){kid.lesson=[...o];save()}render()},
-  giveHw:()=>{const kid=DB.profiles.find(p=>p.id===LESSON.pid);const sets=LESSON.p.only.filter(getSet);if(!sets.length)return toast('Zaznacz zestawy');
-    kid.hw={sets:[...sets],note:$('#hw-note').value.trim().slice(0,300),d:Date.now()};kid.only=[...new Set([...(kid.only||[]),...sets])];save();render();toast('Zadanie domowe zadane 📌')},
-  clearHw:()=>{const kid=DB.profiles.find(p=>p.id===LESSON.pid);kid.hw=null;save();render();toast('Zadanie usunięte')},
+  hwSet:a=>{const o=LESSON.hw.sets,i=o.indexOf(a);i>=0?o.splice(i,1):o.push(a);render()},
+  hwPage:a=>{const o=LESSON.hw.board,i=o.indexOf(a);i>=0?o.splice(i,1):o.push(a);render()},
+  giveHw:()=>{const L=LESSON,kid=DB.profiles.find(p=>p.id===L.pid);if(!kid)return;
+    const sets=L.hw.sets.filter(getSet),board=L.hw.board.filter(id=>(L.bpages||[]).some(p=>p.id===id)),note=($('#hw-note')?.value||'').trim().slice(0,300);
+    if(!sets.length&&!board.length&&!note)return toast('Zaznacz zestaw, stronę tablicy albo napisz, co zadajesz');
+    L.hw.note=note;kid.hw={sets,board,note,d:Date.now()};kid.only=[...new Set([...(kid.only||[]),...sets])];save();render();toast('Zadanie domowe zadane 📌')},
+  clearHw:()=>{const L=LESSON,kid=DB.profiles.find(p=>p.id===L.pid);if(!confirm('Usunąć zadanie domowe?'))return;kid.hw=null;L.hw={sets:[],board:[],note:''};save();render();toast('Zadanie usunięte')},
   openWheel:a=>openWheel(a),
+  openBoard:a=>openBoard(a),
+  openKidBoard:()=>openKidBoard(),
+  boardBack:async()=>{const role=BD&&BD.role;await boardFlush();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});BD=null;if(role==='kid')go('home');else if(LESSON){if(LESSON.pid)lessonBoardIdx();go('lesson')}else go('adult')},
+  bPage:a=>{if(+a!==BD.i)boardLoad(+a).catch(e=>toast('⚠️ '+e.message))},
+  bNew:async()=>{await boardFlush();bNewPage()},
+  bTool:a=>{BD.tool=a;render()},
+  bSize:a=>{BD.sz=+a;render()},
+  bColor:a=>{BD.color=a;if(BD.tool==='eraser')BD.tool='pen';render()},
+  bUndo:()=>bRestore(BD.undo,BD.redo),
+  bRedo:()=>bRestore(BD.redo,BD.undo),
+  bClear:()=>{const pg=BD.page;if(!pg)return;const kid=BD.role==='kid';if(!(kid?pg.kid.items.length:pg.items.length||pg.kid.items.length))return;
+    if(!confirm(kid?'Wymazać wszystko, co napisałeś na tej stronie?':'Wyczyścić całą stronę (także odpowiedzi dziecka)? Obrazek zostaje.'))return;
+    bSnap();if(kid)pg.kid.items=[];else{pg.items=[];pg.kid.items=[]}bMark(!kid);render()},
+  bBg:()=>{const pg=BD.page,o=['light','grid','dark'];pg.bg=o[(o.indexOf(pg.bg)+1)%3];if(pg.bg==='dark'&&BD.color==='#1f2430')BD.color='#ffffff';if(pg.bg!=='dark'&&BD.color==='#ffffff')BD.color='#1f2430';bMark();render()},
+  bImg:()=>{const f=$('#bfile');f&&f.click()},
+  bImgDel:()=>{BD.page.img=null;BD.imgDirty=true;BD.imgEl=null;if(BD.pages[BD.i])BD.pages[BD.i].img=false;bMark();render()},
+  bDel:async()=>{if(!confirm('Usunąć całą stronę tablicy?'))return;const id=BD.page.id;clearTimeout(BD.t);BD.dirty=false;
+    try{const idx=await api('boardDel',{...STAFF,kid:BD.kid,page:id});BD.pages=idx.pages}catch(e){BD.pages=BD.pages.filter(p=>p.id!==id)}
+    const kid=hwKidOf();if(kid&&kid.hw&&kid.hw.board?.includes(id)){kid.hw.board=kid.hw.board.filter(x=>x!==id);save()}
+    if(LESSON&&LESSON.hw)LESSON.hw.board=LESSON.hw.board.filter(x=>x!==id);
+    BD.page=null;if(BD.pages.length)boardLoad(Math.min(BD.i,BD.pages.length-1));else bNewPage()},
+  bDone:()=>{const pg=BD.page;pg.kid.done=pg.kid.done?0:Date.now();bMark();render();if(pg.kid.done)toast('Super! Pani zobaczy Twoje odpowiedzi 🎉')},
+  bFull:()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>toast('Pełny ekran niedostępny'))},
   wheelBack:()=>{const sid=WH&&WH.sid;sid&&getSet(sid)?A.openSet(sid):go('lesson')},
   spin:()=>spin(),
   wheelShow:()=>{WH.show=true;render()},
   wheelMark:a=>{WH.n++;if(a==='1'){WH.ok++;earn(DB.rules.perCorrect);sfx.ok()}WH.done[WH.cur]=true;WH.cur=null;WH.show=false;render()},
   wheelNew:()=>{wheelRound();render()},
   wheelDir:a=>{WH.dir=a;render()},
+  wheelSize:a=>{if(WH.spinning)return;WH.size=+a;WH.all=shuffle(WH.all);WH.next=0;wheelRound();render()},
   checkPass:a=>{const acc=DB.accounts.find(x=>x.id===a);if(hashPass($('#lp').value)===acc.ph)signIn(acc);else{toast('Złe hasło');$('#lp').value='';$('#lp').focus()}},
   logout:async()=>{if(MODE==='staff')return logoutStaff();if(MODE==='parent'){if(pending())await push();sessionStorage.removeItem('gry_ppin_'+KEY[0]);location.reload();return}const a=A_();ADULT=null;sessionStorage.removeItem('gry_adult');PREVIEW=false;openPanel(a)},
   parentDlg:a=>parentDlg(a),
@@ -2231,6 +2441,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.rule){DB.rules[t.dataset.rule]=Math.max(0,+t.value||0);save()}
 });
 document.addEventListener('keydown',e=>{
+  if(VIEW.name==='board'&&BD&&BD.page&&(e.ctrlKey||e.metaKey)&&!/TEXTAREA|INPUT/.test(e.target.tagName)){const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();return A.bUndo()}if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();return A.bRedo()}}
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('pin')&&!$('#overlay')){const b=document.querySelector('[data-act=staffLogin],[data-act=setupAdmin],[data-act=parentPinGo]');b&&b.click();return}
   if($('#overlay')){if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.tagName==='INPUT'){const b=$('#overlay .row.end .btn:last-child');b&&b.click()}return}
   if(e.key==='Enter'&&e.target.id==='lp'&&VIEW.name==='login'){const b=document.querySelector('[data-act=checkPass]');b&&b.click();return}
