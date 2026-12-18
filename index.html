@@ -2187,12 +2187,12 @@ function ruleEditorHTML(){
   afterHooks.push(()=>{const t=$('#ed-rule');if(!t)return;const up=()=>{ED.rule=t.value;$('#rule-prev').innerHTML=t.value.trim()?ruleRender(t.value):''};t.oninput=up;up()});
   const b=(k,lab,tip)=>`<button class="btn ghost" data-act="rIns" data-arg="${k}" title="${tip}">${lab}</button>`;
   return `<h3 style="margin-top:22px">📘 Zasada dla dzieci <span class="muted" style="font-size:15px;font-weight:700">(nieobowiązkowe)</span></h3>
-  <p class="help">Zaznacz kawałek tekstu i kliknij przycisk — albo wklej swój tekst i naciśnij <b>✨ Ułóż ładnie (AI)</b>. Pod spodem od razu widzisz, jak zobaczy to dziecko.</p>
+  <p class="help">Zaznacz kawałek tekstu i kliknij przycisk — albo wklej swój tekst i naciśnij <b>✨ Ułóż ładnie</b> — tekst zostaje Twój, dochodzą tylko tabelki, kolory i nagłówki. Pod spodem od razu widzisz, jak zobaczy to dziecko.</p>
   <div class="rtools">${b('h','🔠 Nagłówek','Cała linijka jako nagłówek')}${b('b','<b>B</b> Ważne','Pogrubione, w kolorze motywu')}${b('m','🖍️ Zakreśl','Żółty zakreślacz')}
     ${RCOL.map(([k,c,n])=>`<button class="rdot" style="background:${c}" data-act="rIns" data-arg="c${k}" title="Kolor: ${n}" aria-label="Kolor: ${n}"></button>`).join('')}
     ${b('t','▦ Tabelka','Wiersz tabelki: wzór | przykład')}${b('l','• Lista','Punkt listy')}${b('w','⚠️ Uwaga','Ramka „uwaga / LOOK!”')}${b('p','💡 Podpowiedź','Mała podpowiedź')}</div>
   <textarea id="ed-rule" class="inp" rows="8" placeholder="# I can / I can't&#10;I can | umiem, potrafię // I can swim.&#10;I can't | nie umiem // I can't fly.&#10;! Po can zawsze czasownik bez „to”.">${esc(ED.rule)}</textarea>
-  <div class="row" style="margin-top:6px"><button class="btn c3" data-act="ruleAI">✨ Ułóż ładnie (AI)</button><button class="btn ghost small" data-act="ruleUndoAI" id="rule-undo" hidden>↶ Przywróć mój tekst</button><span id="rule-ai-st" class="muted" style="font-size:14px"></span></div>
+  <div class="row" style="margin-top:6px"><button class="btn c3" data-act="ruleAI">✨ Ułóż ładnie</button><button class="btn ghost small" data-act="ruleUndoAI" id="rule-undo" hidden>↶ Przywróć mój tekst</button><span id="rule-ai-st" class="muted" style="font-size:14px"></span></div>
   <details class="help" style="margin-top:6px"><summary>Jak to działa? (ściągawka)</summary>
     <code># tekst</code> — nagłówek · <code>**tekst**</code> — ważne · <code>==tekst==</code> — zakreślone · <code>{r:tekst}</code> — kolor (r czerwony, g zielony, b niebieski, o pomarańczowy, f fioletowy)<br>
     <code>wzór | przykład</code> — wiersz tabelki · <code> // </code> — nowa linijka w kratce · <code>- tekst</code> — lista · <code>! tekst</code> — ramka „uwaga” · <code>&gt; tekst</code> — podpowiedź</details>
@@ -2212,10 +2212,43 @@ function rIns(k){
 }
 /* słowa, których nie było w tekście nauczycielki (AI ma tylko układać, nie dopisywać) */
 const ruleWords=x=>new Set(String(x).toLowerCase().replace(/\{[rgbof]:/g,' ').match(/[a-ząćęłńóśźżà-ž'’]+/gi)||[]);
+/* własne układanie bez AI: tylko dodaje znaczniki, nie zmienia ani jednego słowa */
+const NEG=/n't\b|\bnot\b|\bnie\b|\bnever\b/i;
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function autoRule(text){
+  const src=String(text).replace(/\r/g,'').split('\n');
+  if(src.some(l=>/^\s*(#|!|>)|\*\*|==|\{[rgbof]:|\|/.test(l)))return null; /* już sformatowane */
+  const rows=[],out=[];
+  const isHead=(t,i)=>t.length<=70&&!/[.!?]$/.test(t)&&(i===0||/:$/.test(t)||/^(zasada|rule|pamiętaj|zapamiętaj)\b/i.test(t));
+  src.forEach((line,i)=>{
+    const t=line.trim();
+    if(!t){out.push({k:'gap'});return}
+    const m=t.match(/^(.{1,45}?)\s+[–—-]\s+(.+)$/);
+    if(m&&!/^[-•]/.test(t)){rows.push(m[1].trim());out.push({k:'row',a:m[1].trim(),b:m[2].replace(/\s+\((na przykład|np\.|e\.g\.|for example|przykład)/i,' // ($1')});return}
+    if(/^[-•]\s+/.test(t)){out.push({k:'li',t:t.replace(/^[-•]\s+/,'')});return}
+    if(/^(uwaga|pamiętaj|zapamiętaj|ważne|look|remember|wyjątek)\b/i.test(t)){out.push({k:'look',t});return}
+    if(isHead(t,i)){out.push({k:'h',t});return}
+    out.push({k:'p',t});
+  });
+  const anyNeg=rows.some(r=>NEG.test(r)),keys=[...new Set(rows)].filter(r=>r.split(/\s+/).length<=4).sort((a,b)=>b.length-a.length);
+  const boldKeys=t=>{if(!keys.length)return t;const re=new RegExp('(^|[^\\w’\'])('+keys.map(reEsc).join('|')+')(?![\\w’\'])','g');return t.replace(re,'$1**$2**')};
+  const colorKey=a=>anyNeg?(NEG.test(a)?`{r:**${a}**}`:`{g:**${a}**}`):`**${a}**`;
+  const lines=out.map(o=>o.k==='gap'?'':o.k==='row'?`${colorKey(o.a)} | ${o.b}`:o.k==='li'?'- '+boldKeys(o.t)
+    :o.k==='look'?'! '+o.t.replace(/^(\S+?)([:!]?)(\s)/,'**$1$2**$3'):o.k==='h'?'# 📘 '+o.t:boldKeys(o.t));
+  /* wiersze tabeli muszą stać obok siebie: usuń puste linie między nimi */
+  const res=[];lines.forEach((l,i)=>{if(l===''&&res.length&&res[res.length-1].includes(' | ')){const nx=lines.slice(i+1).find(x=>x!=='');if(nx&&nx.includes(' | '))return}if(l===''&&res[res.length-1]==='')return;res.push(l)});
+  return res.join('\n').trim();
+}
+function ruleAuto(text,why){
+  const st=$('#rule-ai-st'),out=autoRule(text);
+  if(!out)return st&&(st.textContent='Tekst już jest ułożony 🙂 Popraw go przyciskami powyżej.');
+  ED.ruleBak=text;setRuleText(out);$('#rule-undo').hidden=false;
+  if(st)st.textContent='✅ Ułożone! '+(why||'')+'Treść ta sama — sprawdź podgląd i popraw przyciskami, jeśli chcesz.';
+}
 async function ruleAI(){
   const t=$('#ed-rule');if(!t)return;const text=t.value.trim();
   if(!text)return toast('Najpierw wpisz albo wklej tekst zasady');
-  if(!SERVER||!STAFF)return toast('AI działa tylko na wspólnym serwerze');
+  if(!SERVER||!STAFF||window.__noAI)return ruleAuto(text);
   const st=$('#rule-ai-st');st.textContent='✨ AI układa zasadę… (kilka sekund)';
   const btn=document.querySelector('[data-act=ruleAI]');if(btn)btn.disabled=true;
   try{
@@ -2223,7 +2256,7 @@ async function ruleAI(){
     ED.ruleBak=text;setRuleText(r.text);if(btn)btn.disabled=false;$("#rule-undo").hidden=false;
     const src=ruleWords(text),extra=[...ruleWords(r.text)].filter(w=>!src.has(w)&&!/^[rgbof]$/.test(w));
     const s2=$('#rule-ai-st');if(s2)s2.innerHTML=extra.length?`⚠️ AI dodało słowa: <b>${esc(extra.slice(0,12).join(', '))}</b> — sprawdź albo przywróć swój tekst.`:'✅ Gotowe! Treść ta sama, tylko ładnie ułożona. Sprawdź podgląd.';
-  }catch(e){st.textContent='';if(btn)btn.disabled=false;toast(e.data&&e.data.noAI?'AI nie jest jeszcze podłączone na serwerze (brak klucza ANTHROPIC_API_KEY)':'AI: '+e.message)}
+  }catch(e){if(btn)btn.disabled=false;if(e.data&&e.data.noAI)window.__noAI=true;ruleAuto(text,e.data&&e.data.noAI?'':'(AI nie odpowiedziało, ułożyłem sam.) ')}
 }
 function updateEdCount(){const c=$('#ed-count');if(!c)return;const n=ED.rows.filter(w=>w.en.trim()&&w.pl.trim()).length;const g=parseGaps($('#ed-gaps')?.value||'');c.className='status'+(g.bad.length?' warn':'');c.innerHTML=`Gotowe: ${plural(n,W_FORMS)}, ${plural(g.gaps.length,S_FORMS)}${g.bad.length?`<br>⚠️ Nie udało się odczytać zdań w liniach: ${g.bad.join(', ')}`:''}`}
 function saveSet(){
