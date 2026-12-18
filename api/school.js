@@ -10,6 +10,51 @@ const R_URL = envEnd('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL', 'REDIS_REST_UR
 const R_TOK = envEnd('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'REDIS_REST_TOKEN');
 const FILE = process.env.GRYZEK_FILE;
 
+/* ---------- AI: układanie zasady nauczycielki (tylko forma, bez zmiany treści) ---------- */
+const AI_KEY = envEnd('ANTHROPIC_API_KEY');
+const RULE_SYSTEM = `You lay out an English-grammar rule that a teacher wrote for Polish children (age 7-12) so it reads clearly in a kids' app.
+
+Your only job is FORM, never content:
+- Keep the teacher's own words. Do not rephrase, summarise, translate, correct, explain or add facts, examples or sentences.
+- Do not drop anything the teacher wrote. Every word of the input must appear in the output.
+- A heading or table cell must be a phrase copied from the teacher's text (for example "I can" or "Zasada: I can i I can't"). You may put one emoji at the start of a heading.
+- If the text is already short or simple, keep it short. Less markup is better than too much.
+
+Markup the app understands (one item per line):
+# text — heading
+pattern | example — one table row; put rows of a table on consecutive lines; " // " inside a cell starts a new line in that cell
+- text — list item
+! text — "watch out" box for an important warning or exception
+> text — small hint
+**text** — key word (bold, accent colour)
+==text== — yellow highlighter
+{g:text} green, {r:text} red, {b:text} blue, {o:text} orange, {f:text} purple
+empty line — space between parts
+
+Good habits: the English pattern goes in the left cell, its Polish meaning or the teacher's example in the right cell; mark the grammar word itself (can, can't, is, are…) with **…**; use green for positive/correct forms and red for negative forms only when that matches the teacher's text.
+
+Reply with the marked-up rule only: no introduction, no comments, no code fences.`;
+let anthropic = null;
+async function aiFormatRule(topic, text) {
+  if (!AI_KEY) throw new HttpErr(503, 'AI nie jest podłączone (brak ANTHROPIC_API_KEY)', { noAI: true });
+  if (!anthropic) { const A = require('@anthropic-ai/sdk'); anthropic = new (A.default || A)({ apiKey: AI_KEY, timeout: 50000, maxRetries: 1 }); }
+  const msg = await anthropic.beta.messages.create({
+    model: 'claude-opus-5-5',
+    max_tokens: 8000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'low' },
+    system: RULE_SYSTEM,
+    messages: [{ role: 'user', content: (topic ? 'Topic: ' + topic + '\n\n' : '') + 'Teacher\'s rule (lay it out, keep every word):\n<rule>\n' + text + '\n</rule>' }],
+  });
+  if (msg.stop_reason === 'refusal') throw new HttpErr(422, 'AI odmówiło ułożenia tego tekstu');
+  let out = msg.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  out = out.replace(/^\`\`\`[a-z]*\n?/i, '').replace(/\n?\`\`\`$/, '').trim();
+  if (!out) throw new HttpErr(502, 'AI nie zwróciło tekstu');
+  if (msg.stop_reason === 'max_tokens') throw new HttpErr(422, 'Zasada jest za długa dla AI — podziel ją na części');
+  return out.slice(0, 8000);
+}
+
 /* ---------- magazyn ---------- */
 async function redis(...args) {
   const r = await fetch(R_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + R_TOK, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -260,6 +305,13 @@ const actions = {
     return staffView(s, who);
   },
   /* tablica — nauczycielka (albo administrator) */
+  async aiRule(s, req, b) {
+    await staff(s, req, b);
+    const text = String(b.text || '').trim(), topic = String(b.topic || '').trim().slice(0, 120);
+    if (!text) throw new HttpErr(400, 'Brak tekstu zasady');
+    if (text.length > 4000) throw new HttpErr(413, 'Tekst jest za długi (max 4000 znaków)');
+    return { text: await aiFormatRule(topic, text) };
+  },
   async boardIndex(s, req, b) { const who = await staff(s, req, b); const p = kidOf(s, who, b.kid); return boardIdx(p.id); },
   async boardGet(s, req, b) {
     const who = await staff(s, req, b); const p = kidOf(s, who, b.kid);
@@ -376,3 +428,4 @@ module.exports = async function handler(req, res) {
     send(res, 500, { error: 'Błąd serwera' });
   }
 };
+module.exports.config = { maxDuration: 60 };

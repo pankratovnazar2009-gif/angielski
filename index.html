@@ -591,6 +591,23 @@ textarea.inp{font-size:16px;line-height:1.5;min-height:120px;resize:vertical}
 .gtable td:first-child{border-radius:12px 0 0 12px;width:38%}
 .gtable td:last-child{border-radius:0 12px 12px 0}
 .gtable b,.rule .hl{color:var(--accent)}
+.rule{--rk-r:#d9480f;--rk-r:#e03131;--rk-g:#2b8a3e;--rk-b:#1971c2;--rk-o:#d9480f;--rk-f:#9c36b5}
+[data-theme=morski] .rule,[data-theme=arena] .rule{--rk-r:#ff8787;--rk-g:#8ce99a;--rk-b:#74c0fc;--rk-o:#ffa94d;--rk-f:#e599f7}
+.rule p{margin:6px 0;font-size:18px;line-height:1.6}
+.rule p.tip{color:var(--muted);font-weight:700}
+.rule ul{margin:6px 0 6px 4px;padding-left:22px;font-size:18px;line-height:1.6}
+.rule .rgap{height:8px}
+.rule mark{background:#ffe066;color:#3b2a00;border-radius:6px;padding:0 5px}
+.rule [class^=rk-] .hl{color:inherit}.rule [class^=rk-]{font-weight:900}
+.rule .rk-r{color:var(--rk-r)}.rule .rk-g{color:var(--rk-g)}.rule .rk-b{color:var(--rk-b)}.rule .rk-o{color:var(--rk-o)}.rule .rk-f{color:var(--rk-f)}
+.gtable.rt td:first-child{font-weight:800}
+[data-theme=bloki] .rule .gtable td{background:#ecdcb4}
+.rule mark{padding:0 3px}
+.rtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.rtools .btn{padding:6px 10px;font-size:14px;min-height:36px}
+.rtools .rdot{width:30px;height:30px;border-radius:50%;border:3px solid rgba(0,0,0,.12);cursor:pointer;padding:0}
+.rprev{border:3px dashed var(--line);border-radius:18px;padding:12px 16px;margin-top:10px;background:var(--card)}
+.rprev:empty::before{content:'Tu pojawi się podgląd zasady 🙂';color:var(--muted)}
 .look{border:3px solid var(--c6);border-radius:16px;padding:12px 16px;margin-top:12px;font-size:17px;line-height:1.7}
 .preps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .prepcard{text-align:center;background:var(--card2);border-radius:16px;padding:10px 6px}
@@ -986,6 +1003,25 @@ Czy są tam jakieś krzesła? | Are there any chairs?`,dlg:`@🪑 Are there any 
 @🐀 Is there a rat under the sofa? | Yes, there is. | No, there isn't.`},
 };
 const PREPS=[['on','on','na'],['in','in','w'],['under','under','pod'],['behind','behind','za'],['front','in front of','przed'],['next','next to','obok']];
+/* zasada nauczycielki: prosta składnia → ładny wygląd (zawsze najpierw escapowane — bez HTML od użytkownika) */
+const rInline=t=>t.replace(/\*\*(.+?)\*\*/g,'<b class="hl">$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/\{([rgbof]):(.+?)\}/g,(m,c,x)=>`<b class="rk-${c}">${x}</b>`).replace(/ \/\/ /g,'<br>');
+function ruleRender(src){
+  const out=[];let tbl=null,list=null,gap=false;
+  const flush=()=>{if(tbl){out.push(`<table class="gtable rt">${tbl.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`);tbl=null}if(list){out.push(`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`);list=null}};
+  for(const line of String(src||'').replace(/\r/g,'').split('\n')){
+    const t=line.trim(),h=x=>rInline(esc(x));
+    if(t.includes('|')){const cells=t.replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>h(c.trim()));(tbl||(list&&flush(),tbl=[])).push(cells);gap=false;continue}
+    if(/^[-•]\s+/.test(t)){if(tbl)flush();(list||(list=[])).push(h(t.replace(/^[-•]\s+/,'')));gap=false;continue}
+    flush();
+    if(!t){if(!gap&&out.length)out.push('<div class="rgap"></div>');gap=true;continue}
+    gap=false;
+    if(/^#/.test(t))out.push(`<h3>${h(t.replace(/^#+\s*/,''))}</h3>`);
+    else if(/^!/.test(t))out.push(`<div class="look">${h(t.replace(/^!\s*/,''))}</div>`);
+    else if(/^>/.test(t))out.push(`<p class="tip">💡 ${h(t.replace(/^>\s*/,''))}</p>`);
+    else out.push(`<p>${h(t)}</p>`);
+  }
+  flush();return `<div class="rule">${out.join('')}</div>`;
+}
 function grammarRuleHTML(){
   return `<div class="rule">
   <p class="muted">💡 Zapamiętaj: <b class="hl">jedna</b> rzecz — <b class="hl">is</b> 🍎, <b class="hl">dużo</b> rzeczy — <b class="hl">are</b> 🍎🍎🍎</p>
@@ -1587,7 +1623,7 @@ function vSet(id){
 }
 function vRule(id){
   const s=getSet(id);
-  const body=s.ruleHTML==='@grammar'?grammarRuleHTML():`<div class="rule" style="white-space:pre-wrap;font-size:18px;line-height:1.6">${esc(s.rule)}</div>`;
+  const body=s.ruleHTML==='@grammar'?grammarRuleHTML():ruleRender(s.rule);
   return `${topbar('📘 Zasada','openSet',id)}<div class="card">${body}<div class="row center"><button class="btn c2 huge" data-act="ruleDone" data-arg="${id}">Rozumiem! ✅</button></div></div>`;
 }
 
@@ -2141,10 +2177,53 @@ function vEdit(){
     <label class="lbl" for="ed-gaps">🧠 Zdania do gramatyki (nieobowiązkowe)</label>
     <textarea id="ed-gaps" class="inp" rows="5" placeholder="There ___ two rats under the table. | are | is">${esc(ED.gaps)}</textarea>
     <p class="help">Format: <code>zdanie z ___ | dobra odpowiedź | zła | zła</code></p>
-    ${ED.ruleHTML?'':`<label class="lbl" for="ed-rule">📘 Zasada / podpowiedź dla dzieci (nieobowiązkowe)</label><textarea id="ed-rule" class="inp" rows="3">${esc(ED.rule)}</textarea>`}
+    ${ED.ruleHTML?'':ruleEditorHTML()}
     <div id="ed-count" class="status"></div>
     <div class="row end"><button class="btn ghost" data-act="ttab" data-arg="topics">Anuluj</button><button class="btn c2 huge" data-act="saveSet">💾 Zapisz</button></div>
   </div>`;
+}
+const RCOL=[['r','#e03131','czerwony'],['g','#2b8a3e','zielony'],['b','#1971c2','niebieski'],['o','#f76707','pomarańczowy'],['f','#9c36b5','fioletowy']];
+function ruleEditorHTML(){
+  afterHooks.push(()=>{const t=$('#ed-rule');if(!t)return;const up=()=>{ED.rule=t.value;$('#rule-prev').innerHTML=t.value.trim()?ruleRender(t.value):''};t.oninput=up;up()});
+  const b=(k,lab,tip)=>`<button class="btn ghost" data-act="rIns" data-arg="${k}" title="${tip}">${lab}</button>`;
+  return `<h3 style="margin-top:22px">📘 Zasada dla dzieci <span class="muted" style="font-size:15px;font-weight:700">(nieobowiązkowe)</span></h3>
+  <p class="help">Zaznacz kawałek tekstu i kliknij przycisk — albo wklej swój tekst i naciśnij <b>✨ Ułóż ładnie (AI)</b>. Pod spodem od razu widzisz, jak zobaczy to dziecko.</p>
+  <div class="rtools">${b('h','🔠 Nagłówek','Cała linijka jako nagłówek')}${b('b','<b>B</b> Ważne','Pogrubione, w kolorze motywu')}${b('m','🖍️ Zakreśl','Żółty zakreślacz')}
+    ${RCOL.map(([k,c,n])=>`<button class="rdot" style="background:${c}" data-act="rIns" data-arg="c${k}" title="Kolor: ${n}" aria-label="Kolor: ${n}"></button>`).join('')}
+    ${b('t','▦ Tabelka','Wiersz tabelki: wzór | przykład')}${b('l','• Lista','Punkt listy')}${b('w','⚠️ Uwaga','Ramka „uwaga / LOOK!”')}${b('p','💡 Podpowiedź','Mała podpowiedź')}</div>
+  <textarea id="ed-rule" class="inp" rows="8" placeholder="# I can / I can't&#10;I can | umiem, potrafię // I can swim.&#10;I can't | nie umiem // I can't fly.&#10;! Po can zawsze czasownik bez „to”.">${esc(ED.rule)}</textarea>
+  <div class="row" style="margin-top:6px"><button class="btn c3" data-act="ruleAI">✨ Ułóż ładnie (AI)</button><button class="btn ghost small" data-act="ruleUndoAI" id="rule-undo" hidden>↶ Przywróć mój tekst</button><span id="rule-ai-st" class="muted" style="font-size:14px"></span></div>
+  <details class="help" style="margin-top:6px"><summary>Jak to działa? (ściągawka)</summary>
+    <code># tekst</code> — nagłówek · <code>**tekst**</code> — ważne · <code>==tekst==</code> — zakreślone · <code>{r:tekst}</code> — kolor (r czerwony, g zielony, b niebieski, o pomarańczowy, f fioletowy)<br>
+    <code>wzór | przykład</code> — wiersz tabelki · <code> // </code> — nowa linijka w kratce · <code>- tekst</code> — lista · <code>! tekst</code> — ramka „uwaga” · <code>&gt; tekst</code> — podpowiedź</details>
+  <div class="lbl" style="margin-top:12px">👀 Tak zobaczy dziecko:</div><div class="rprev" id="rule-prev"></div>`;
+}
+function setRuleText(v){const t=$("#ed-rule");if(!t)return;t.value=v;t.oninput&&t.oninput()}
+function rIns(k){
+  const t=$('#ed-rule');if(!t)return;let a=t.selectionStart,z=t.selectionEnd,v=t.value;
+  const sel=v.slice(a,z);
+  const wrap=(l,r,ph)=>{const x=sel||ph;v=v.slice(0,a)+l+x+r+v.slice(z);a=a+l.length;z=a+x.length};
+  const pref=p=>{const ls=v.lastIndexOf('\n',a-1)+1,le=(v.indexOf('\n',z)+1||v.length+1)-1;const blk=v.slice(ls,le).split('\n').map(x=>x.replace(/^(#+\s*|!\s*|>\s*|[-•]\s+)/,'')).map(x=>p+x).join('\n');v=v.slice(0,ls)+blk+v.slice(le);a=ls;z=ls+blk.length};
+  if(k==='b')wrap('**','**','ważne');else if(k==='m')wrap('==','==','zakreślone');
+  else if(k[0]==='c')wrap('{'+k[1]+':','}','tekst');
+  else if(k==='h')pref('# ');else if(k==='l')pref('- ');else if(k==='w')pref('! ');else if(k==='p')pref('> ');
+  else if(k==='t'){const ins=(a&&v[a-1]!=='\n'?'\n':'')+'wzór | przykład\n';v=v.slice(0,a)+ins+v.slice(z);a=a+ins.length-'wzór | przykład\n'.length;z=a+4}
+  t.value=v;t.focus();t.setSelectionRange(a,z);t.oninput&&t.oninput();
+}
+/* słowa, których nie było w tekście nauczycielki (AI ma tylko układać, nie dopisywać) */
+const ruleWords=x=>new Set(String(x).toLowerCase().replace(/\{[rgbof]:/g,' ').match(/[a-ząćęłńóśźżà-ž'’]+/gi)||[]);
+async function ruleAI(){
+  const t=$('#ed-rule');if(!t)return;const text=t.value.trim();
+  if(!text)return toast('Najpierw wpisz albo wklej tekst zasady');
+  if(!SERVER||!STAFF)return toast('AI działa tylko na wspólnym serwerze');
+  const st=$('#rule-ai-st');st.textContent='✨ AI układa zasadę… (kilka sekund)';
+  const btn=document.querySelector('[data-act=ruleAI]');if(btn)btn.disabled=true;
+  try{
+    const r=await api('aiRule',{...STAFF,topic:[$('#ed-unit')?.value,$('#ed-name')?.value].filter(Boolean).join(' · '),text});
+    ED.ruleBak=text;setRuleText(r.text);if(btn)btn.disabled=false;$("#rule-undo").hidden=false;
+    const src=ruleWords(text),extra=[...ruleWords(r.text)].filter(w=>!src.has(w)&&!/^[rgbof]$/.test(w));
+    const s2=$('#rule-ai-st');if(s2)s2.innerHTML=extra.length?`⚠️ AI dodało słowa: <b>${esc(extra.slice(0,12).join(', '))}</b> — sprawdź albo przywróć swój tekst.`:'✅ Gotowe! Treść ta sama, tylko ładnie ułożona. Sprawdź podgląd.';
+  }catch(e){st.textContent='';if(btn)btn.disabled=false;toast(e.data&&e.data.noAI?'AI nie jest jeszcze podłączone na serwerze (brak klucza ANTHROPIC_API_KEY)':'AI: '+e.message)}
 }
 function updateEdCount(){const c=$('#ed-count');if(!c)return;const n=ED.rows.filter(w=>w.en.trim()&&w.pl.trim()).length;const g=parseGaps($('#ed-gaps')?.value||'');c.className='status'+(g.bad.length?' warn':'');c.innerHTML=`Gotowe: ${plural(n,W_FORMS)}, ${plural(g.gaps.length,S_FORMS)}${g.bad.length?`<br>⚠️ Nie udało się odczytać zdań w liniach: ${g.bad.join(', ')}`:''}`}
 function saveSet(){
@@ -2455,6 +2534,8 @@ const A={
   newSetPhoto:()=>{openEditor(null);setTimeout(()=>$('#ocr-file')?.click(),60)},
   editSet:a=>openEditor(getSet(a)),
   saveSet:()=>saveSet(),
+  rIns:a=>rIns(a),ruleAI:()=>ruleAI(),
+  ruleUndoAI:()=>{if(ED.ruleBak==null)return;setRuleText(ED.ruleBak);ED.ruleBak=null;$("#rule-undo").hidden=true;$("#rule-ai-st").textContent="↶ Przywrócono Twój tekst"},
   addWord:()=>{ED.rows.push({en:'',pl:'',pic:''});refreshRows(true)},
   delWord:a=>{ED.rows.splice(+a,1);if(!ED.rows.length)ED.rows.push({en:'',pl:'',pic:''});refreshRows()},
   pasteWords:()=>modal(`<h2>📋 Wklej listę słówek</h2><p class="help">Każde słówko w nowej linii: <code>kitchen - kuchnia</code> albo <code>kitchen | kuchnia | 🍳</code></p><textarea id="paste" class="inp" rows="8"></textarea><div class="row end"><button class="btn ghost" data-act="closeModal">Anuluj</button><button class="btn c2" data-act="doPaste">Dodaj</button></div>`),
